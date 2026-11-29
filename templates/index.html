@@ -190,13 +190,46 @@
             border-radius: 20px;
             padding: 22px;
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-            transition: border-color 0.25s, background 0.25s;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        .hero-card.drop-target {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45), 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .hero-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
         }
 
         .hero-label { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
         .hero-title { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
+        .hero-note-preview {
+            font-size: 0.81rem;
+            color: var(--muted);
+            margin-top: 6px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            display: none;
+            cursor: pointer;
+        }
+        .hero-note-preview.show { display: block; }
+
         .timer { font-size: 2.9rem; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); margin: 14px 0; font-variant-numeric: tabular-nums; }
         .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .hero-notes-panel {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+        .hero-notes-panel.open { display: flex; }
 
         button {
             border: none;
@@ -216,29 +249,107 @@
         .btn-danger-ghost { background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
         .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 9px; }
 
-        /* Queue List */
+        /* Queue List + Drag & Drop + Inline Notes */
         .queue-list { display: flex; flex-direction: column; gap: 10px; }
 
         .task-card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 16px;
-            padding: 14px 16px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.18s, opacity 0.18s, transform 0.18s;
+        }
+
+        .task-card.shared-card { border-color: rgba(167, 139, 250, 0.38); }
+        .task-card.dragging { opacity: 0.42; border-style: dashed; border-color: var(--accent); }
+        .task-card.drag-over { border-color: var(--accent); box-shadow: 0 -2px 0 0 var(--accent); }
+
+        .task-main-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 10px;
         }
 
-        .task-card.shared-card { border-color: rgba(167, 139, 250, 0.38); }
-        .task-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .task-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .drag-handle {
+            color: #64748b;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: grab;
+            padding: 4px 2px;
+            user-select: none;
+            touch-action: none;
+            flex-shrink: 0;
+        }
+        .drag-handle:active { cursor: grabbing; color: var(--accent); }
+
         .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-        .task-title { font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-        .task-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-        .task-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-        .time-tag { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+        .task-title { font-size: 0.94rem; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .task-meta { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
+        .task-note-snippet {
+            font-size: 0.76rem;
+            color: var(--muted);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 240px;
+            cursor: pointer;
+        }
+
+        .task-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .time-tag { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+
+        .mini-btn {
+            background: transparent;
+            color: #7c8ea8;
+            padding: 4px 6px;
+            font-size: 0.82rem;
+            border-radius: 7px;
+            line-height: 1;
+        }
+        .mini-btn:hover { background: var(--surface-light); color: var(--text); }
+        .mini-btn.has-note { color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+
         .del-btn { background: transparent; color: #64748b; padding: 4px 6px; font-size: 0.9rem; }
         .del-btn:hover { color: var(--danger); }
+
+        .task-note-drawer {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+
+        .note-textarea {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 9px 11px;
+            font-size: 0.83rem;
+            line-height: 1.45;
+            min-height: 68px;
+            resize: vertical;
+            outline: none;
+            width: 100%;
+            font-family: inherit;
+        }
+        .note-textarea:focus { border-color: var(--accent); }
+
+        .note-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .note-hint { font-size: 0.72rem; color: var(--muted); }
 
         .pill { font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
         .pill-together { background: rgba(167, 139, 250, 0.16); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.35); }
@@ -314,12 +425,7 @@
             gap: 14px;
         }
 
-        .couple-status-area {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
+        .couple-status-area { display: flex; flex-direction: column; gap: 12px; }
         .couple-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
         .couple-name { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 
@@ -382,16 +488,9 @@
             border-top: 1px solid var(--border);
             padding-top: 12px;
         }
-
         .chat-shell.open { display: flex; }
 
-        .chat-title-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.78rem;
-            color: var(--muted);
-        }
+        .chat-title-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); }
 
         .chat-messages {
             background: #0a0f17;
@@ -406,20 +505,9 @@
             scroll-behavior: smooth;
         }
 
-        .chat-empty {
-            margin: auto;
-            text-align: center;
-            font-size: 0.82rem;
-            color: var(--muted);
-            padding: 20px 10px;
-        }
+        .chat-empty { margin: auto; text-align: center; font-size: 0.82rem; color: var(--muted); padding: 20px 10px; }
 
-        .msg-row {
-            display: flex;
-            flex-direction: column;
-            max-width: 84%;
-        }
-
+        .msg-row { display: flex; flex-direction: column; max-width: 84%; }
         .msg-row.mine { align-self: flex-end; align-items: flex-end; }
         .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
 
@@ -447,28 +535,9 @@
             border-bottom-left-radius: 4px;
         }
 
-        .msg-img {
-            max-width: 220px;
-            max-height: 240px;
-            border-radius: 10px;
-            object-fit: cover;
-            cursor: pointer;
-            display: block;
-        }
-
-        .msg-video {
-            max-width: 230px;
-            max-height: 230px;
-            border-radius: 10px;
-            background: #000;
-            display: block;
-        }
-
-        .msg-audio {
-            width: 215px;
-            max-width: 100%;
-            height: 36px;
-        }
+        .msg-img { max-width: 220px; max-height: 240px; border-radius: 10px; object-fit: cover; cursor: pointer; display: block; }
+        .msg-video { max-width: 230px; max-height: 230px; border-radius: 10px; background: #000; display: block; }
+        .msg-audio { width: 215px; max-width: 100%; height: 36px; }
 
         .msg-file-link {
             display: inline-flex;
@@ -484,35 +553,14 @@
             font-weight: 600;
         }
 
-        .msg-meta {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 6px;
-            font-size: 0.67rem;
-            color: var(--muted);
-            margin-top: -2px;
-        }
-
+        .msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 0.67rem; color: var(--muted); margin-top: -2px; }
         .msg-ticks { font-weight: 700; letter-spacing: -0.08em; }
         .msg-ticks.seen { color: #38e8ff; }
 
-        .msg-del {
-            background: transparent;
-            color: var(--muted);
-            padding: 0 2px;
-            font-size: 0.72rem;
-            opacity: 0.6;
-        }
+        .msg-del { background: transparent; color: var(--muted); padding: 0 2px; font-size: 0.72rem; opacity: 0.6; }
         .msg-del:hover { color: var(--danger); opacity: 1; }
 
-        .quick-replies {
-            display: flex;
-            gap: 6px;
-            overflow-x: auto;
-            padding-bottom: 2px;
-            scrollbar-width: none;
-        }
+        .quick-replies { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
         .quick-replies::-webkit-scrollbar { display: none; }
 
         .quick-chip {
@@ -557,23 +605,10 @@
         }
         .rec-bar.show { display: flex; }
 
-        .rec-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: #f04438;
-            display: inline-block;
-            margin-right: 6px;
-            animation: pulse 1s infinite;
-        }
+        .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #f04438; display: inline-block; margin-right: 6px; animation: pulse 1s infinite; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
-        .chat-composer {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
+        .chat-composer { display: flex; align-items: center; gap: 6px; }
         .composer-icon-btn {
             background: var(--bg);
             border: 1px solid var(--border);
@@ -599,7 +634,7 @@
             flex-shrink: 0;
         }
 
-        /* Lightbox for Fullscreen Photos */
+        /* Lightbox */
         .lightbox {
             position: fixed;
             inset: 0;
@@ -1004,14 +1039,31 @@
             <section id="queueView" class="view active">
                 <div class="section-label">Now Queue</div>
 
-                <div class="hero-card" id="heroCard">
-                    <div class="hero-label" id="heroCategory">ACTIVE FOCUS</div>
+                <div class="hero-card" id="heroCard"
+                     ondragover="handleHeroDragOver(event)"
+                     ondragleave="handleHeroDragLeave()"
+                     ondrop="handleHeroDrop(event)">
+                    <div class="hero-top-row">
+                        <div class="hero-label" id="heroCategory">ACTIVE FOCUS</div>
+                        <button type="button" class="mini-btn" id="heroNotesToggle" onclick="toggleHeroNotes()" style="display:none;" title="Block scratchpad notes">📝 Notes</button>
+                    </div>
                     <div class="hero-title" id="heroTitle">Loading...</div>
+                    <div class="hero-note-preview" id="heroNotePreview" onclick="toggleHeroNotes()"></div>
                     <div class="timer" id="timerDisplay">00:00:00</div>
                     <div class="hero-actions">
                         <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Start</button>
                         <button class="btn-ghost" id="shiftBtn" onclick="shiftQueue()">+15m Shift</button>
                         <button class="btn-done" onclick="completeActive()">Done</button>
+                    </div>
+
+                    <div class="hero-notes-panel" id="heroNotesPanel">
+                        <textarea id="heroNotesInput" class="note-textarea" maxlength="2000"
+                                  placeholder="Jot down sub-steps, links, or quick thoughts for this block..."
+                                  onkeydown="if((event.ctrlKey || event.metaKey) && event.key==='Enter') saveHeroNotes()"></textarea>
+                        <div class="note-actions">
+                            <span class="note-hint" id="heroNotesStatus">Ctrl+Enter to save</span>
+                            <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="saveHeroNotes()">Save Note</button>
+                        </div>
                     </div>
                 </div>
 
@@ -1029,6 +1081,9 @@
                     <div class="form-row">
                         <input id="newTitle" class="grow" type="text" placeholder="Add block (e.g., DSA Practice)" onkeydown="if(event.key==='Enter') addTask()">
                         <input id="newMins" type="number" value="45" min="5" max="360" style="width: 72px;" title="Minutes">
+                    </div>
+                    <div class="form-row">
+                        <input id="newNotes" class="grow" type="text" placeholder="Optional note / sub-steps (e.g., 2 medium array problems)" maxlength="2000" onkeydown="if(event.key==='Enter') addTask()">
                     </div>
                     <div class="form-row" style="flex-wrap:wrap;">
                         <select id="newCategory" class="grow" style="min-width:120px;">
@@ -1056,7 +1111,6 @@
                     <div class="couple-card">
                         <div id="coupleStatusArea" class="couple-status-area"></div>
 
-                        <!-- Persistent Chat Area (never wiped during polling) -->
                         <div id="coupleChatArea" class="chat-shell">
                             <div class="chat-title-row">
                                 <span style="font-weight:600;color:var(--text);">Private Chat</span>
@@ -1203,6 +1257,14 @@
         let recSeconds = 0;
         let recCancelled = false;
 
+        // Drag-and-drop & notes UI state
+        let draggedTaskId = null;
+        let touchDragTaskId = null;
+        let touchHoverTaskId = null;
+        let touchHoverHero = false;
+        let heroNotesOpen = false;
+        let openNoteIds = new Set();
+
         let lowEnergy = false;
         let activeTaskId = null;
         let remainingSeconds = 0;
@@ -1259,6 +1321,12 @@
             const d = new Date(isoStr);
             if (Number.isNaN(d.getTime())) return "";
             return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        }
+
+        function isEditingNotesOrDragging() {
+            if (draggedTaskId !== null || touchDragTaskId !== null) return true;
+            const activeEl = document.activeElement;
+            return Boolean(activeEl && activeEl.classList && activeEl.classList.contains("note-textarea"));
         }
 
         // --- Lightbox ---
@@ -1335,6 +1403,8 @@
             currentUser = null;
             allTasks = [];
             activeTaskId = null;
+            openNoteIds.clear();
+            heroNotesOpen = false;
             lastUnpairedRenderKey = "";
             showAuthScreen();
             showToast("Signed out");
@@ -1360,7 +1430,9 @@
             statusPollInterval = setInterval(() => {
                 if (!document.hidden && currentUser) {
                     loadCoupleStatus();
-                    loadTasks();
+                    if (!isEditingNotesOrDragging()) {
+                        loadTasks(true);
+                    }
                 }
             }, 15000);
 
@@ -1493,7 +1565,7 @@
             applyShiftLabel();
             applyCategoryLabels();
             renderGreeting();
-            renderQueue();
+            if (!isEditingNotesOrDragging()) renderQueue();
             renderDial();
             renderCoupleHub();
         }
@@ -1580,7 +1652,7 @@
             document.getElementById("togetherCheckWrap").style.display = coupleState.paired ? "flex" : "none";
             updateUnreadBadge(coupleState.unread_count || 0);
             renderCoupleHub();
-            renderQueue();
+            if (!isEditingNotesOrDragging()) renderQueue();
             if (!wasPaired && coupleState.paired) {
                 loadMessages();
             }
@@ -1911,8 +1983,8 @@
         function handleFileSelect(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
-            if (file.size > 25 * 1024 * 1024) {
-                showToast("File too large (max 25 MB)");
+            if (file.size > 10 * 1024 * 1024) {
+                showToast("File too large (max 10 MB)");
                 event.target.value = "";
                 return;
             }
@@ -2007,9 +2079,7 @@
 
         async function deleteChatMessage(id) {
             const res = await fetch(`/api/couple/messages/${id}`, { method: "DELETE" });
-            if (res.ok) {
-                await loadMessages();
-            }
+            if (res.ok) await loadMessages();
         }
 
         // --- Voice Note Recording ---
@@ -2065,7 +2135,7 @@
                     document.getElementById("recTimer").textContent = `${m}:${s}`;
                 }, 1000);
             } catch {
-                showToast("Microphone access denied or unavailable on HTTP");
+                showToast("Microphone access denied or unavailable");
             }
         }
 
@@ -2083,13 +2153,276 @@
             }
         }
 
+        // --- Drag-and-Drop & Reordering ---
+
+        function clearDragStyles() {
+            document.querySelectorAll(".task-card").forEach(el => {
+                el.classList.remove("dragging", "drag-over");
+            });
+            document.getElementById("heroCard").classList.remove("drop-target");
+        }
+
+        function handleDragStart(event, taskId) {
+            draggedTaskId = taskId;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", String(taskId));
+            const card = event.currentTarget;
+            setTimeout(() => card.classList.add("dragging"), 0);
+        }
+
+        function handleDragOver(event, targetId) {
+            if (draggedTaskId === null || draggedTaskId === targetId) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            document.querySelectorAll(".task-card.drag-over").forEach(el => el.classList.remove("drag-over"));
+            event.currentTarget.classList.add("drag-over");
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove("drag-over");
+        }
+
+        function handleDragEnd() {
+            draggedTaskId = null;
+            clearDragStyles();
+        }
+
+        async function handleDropOnCard(event, targetId) {
+            event.preventDefault();
+            const sourceId = draggedTaskId;
+            draggedTaskId = null;
+            clearDragStyles();
+            if (sourceId === null || sourceId === targetId) return;
+            await reorderVisibleQueue(sourceId, targetId, false);
+        }
+
+        function handleHeroDragOver(event) {
+            if (draggedTaskId === null || draggedTaskId === activeTaskId) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            document.getElementById("heroCard").classList.add("drop-target");
+        }
+
+        function handleHeroDragLeave() {
+            document.getElementById("heroCard").classList.remove("drop-target");
+        }
+
+        async function handleHeroDrop(event) {
+            event.preventDefault();
+            const sourceId = draggedTaskId;
+            draggedTaskId = null;
+            clearDragStyles();
+            if (sourceId === null || sourceId === activeTaskId) return;
+            await reorderVisibleQueue(sourceId, activeTaskId, true);
+        }
+
+        // Touch drag on mobile drag handles
+        function handleTouchStart(event, taskId) {
+            touchDragTaskId = taskId;
+            touchHoverTaskId = null;
+            touchHoverHero = false;
+            const card = event.currentTarget.closest(".task-card");
+            if (card) card.classList.add("dragging");
+        }
+
+        function handleTouchMove(event) {
+            if (touchDragTaskId === null) return;
+            event.preventDefault();
+            const touch = event.touches[0];
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            clearDragStyles();
+            const draggingCard = document.querySelector(`.task-card[data-task-id="${touchDragTaskId}"]`);
+            if (draggingCard) draggingCard.classList.add("dragging");
+
+            const hero = el ? el.closest("#heroCard") : null;
+            if (hero) {
+                touchHoverHero = true;
+                touchHoverTaskId = null;
+                hero.classList.add("drop-target");
+                return;
+            }
+
+            touchHoverHero = false;
+            const overCard = el ? el.closest(".task-card") : null;
+            if (overCard && Number(overCard.dataset.taskId) !== touchDragTaskId) {
+                touchHoverTaskId = Number(overCard.dataset.taskId);
+                overCard.classList.add("drag-over");
+            } else {
+                touchHoverTaskId = null;
+            }
+        }
+
+        async function handleTouchEnd() {
+            const sourceId = touchDragTaskId;
+            const targetId = touchHoverTaskId;
+            const droppedOnHero = touchHoverHero;
+            touchDragTaskId = null;
+            touchHoverTaskId = null;
+            touchHoverHero = false;
+            clearDragStyles();
+
+            if (sourceId === null) return;
+            if (droppedOnHero && sourceId !== activeTaskId) {
+                await reorderVisibleQueue(sourceId, activeTaskId, true);
+            } else if (targetId !== null && sourceId !== targetId) {
+                await reorderVisibleQueue(sourceId, targetId, false);
+            }
+        }
+
+        async function moveTaskByDelta(taskId, delta) {
+            const queue = getVisibleQueue();
+            const idx = queue.findIndex(t => t.id === taskId);
+            const targetIdx = idx + delta;
+            if (idx < 0 || targetIdx < 0 || targetIdx >= queue.length) return;
+
+            const ids = queue.map(t => t.id);
+            const [moved] = ids.splice(idx, 1);
+            ids.splice(targetIdx, 0, moved);
+            await persistQueueOrder(ids, targetIdx === 0 ? "Promoted to Active Focus" : "Queue reordered");
+        }
+
+        async function reorderVisibleQueue(sourceId, targetId, makeActive) {
+            const queue = getVisibleQueue();
+            const ids = queue.map(t => t.id);
+            const fromIdx = ids.indexOf(sourceId);
+            if (fromIdx < 0) return;
+
+            ids.splice(fromIdx, 1);
+            if (makeActive) {
+                ids.unshift(sourceId);
+            } else {
+                const toIdx = ids.indexOf(targetId);
+                if (toIdx < 0) return;
+                ids.splice(toIdx, 0, sourceId);
+            }
+            await persistQueueOrder(ids, makeActive ? "Promoted to Active Focus" : "Queue reordered");
+        }
+
+        async function persistQueueOrder(orderedIds, toastMsg) {
+            // Apply optimistic local ordering right away
+            const slotPositions = orderedIds
+                .map(id => {
+                    const t = allTasks.find(x => x.id === id);
+                    return t ? t.position : 0;
+                })
+                .sort((a, b) => a - b);
+
+            orderedIds.forEach((id, i) => {
+                const t = allTasks.find(x => x.id === id);
+                if (t) t.position = slotPositions[i];
+            });
+            allTasks.sort((a, b) => (a.completed - b.completed) || (a.position - b.position));
+            renderQueue();
+
+            const res = await fetch("/api/tasks/reorder", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ task_ids: orderedIds })
+            });
+            if (res.ok) {
+                if (toastMsg) showToast(toastMsg);
+                await loadTasks();
+            } else {
+                showToast("Could not reorder queue");
+                await loadTasks();
+            }
+        }
+
+        // --- Per-Block Notes ---
+
+        function toggleHeroNotes() {
+            if (!activeTaskId) return;
+            heroNotesOpen = !heroNotesOpen;
+            const panel = document.getElementById("heroNotesPanel");
+            panel.classList.toggle("open", heroNotesOpen);
+            if (heroNotesOpen) {
+                const active = allTasks.find(t => t.id === activeTaskId);
+                document.getElementById("heroNotesInput").value = (active && active.notes) || "";
+                document.getElementById("heroNotesStatus").textContent = "Ctrl+Enter to save";
+                setTimeout(() => document.getElementById("heroNotesInput").focus(), 30);
+            }
+            updateHeroNotePreview();
+        }
+
+        function updateHeroNotePreview() {
+            const active = allTasks.find(t => t.id === activeTaskId);
+            const preview = document.getElementById("heroNotePreview");
+            const toggleBtn = document.getElementById("heroNotesToggle");
+            if (!active) {
+                toggleBtn.style.display = "none";
+                preview.classList.remove("show");
+                return;
+            }
+            toggleBtn.style.display = "inline-block";
+            const hasNote = Boolean(active.notes && active.notes.trim());
+            toggleBtn.classList.toggle("has-note", hasNote);
+            toggleBtn.textContent = hasNote ? "📝 Notes •" : "📝 Notes";
+
+            if (hasNote && !heroNotesOpen) {
+                preview.textContent = active.notes;
+                preview.classList.add("show");
+            } else {
+                preview.classList.remove("show");
+            }
+        }
+
+        async function saveHeroNotes() {
+            if (!activeTaskId) return;
+            const text = document.getElementById("heroNotesInput").value.trim();
+            const res = await fetch(`/api/tasks/${activeTaskId}/notes`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ notes: text })
+            });
+            if (!res.ok) return showToast("Could not save note");
+
+            const active = allTasks.find(t => t.id === activeTaskId);
+            if (active) active.notes = text;
+            document.getElementById("heroNotesStatus").textContent = "Saved ✓";
+            updateHeroNotePreview();
+            showToast("Block note saved");
+        }
+
+        function toggleCardNote(taskId) {
+            if (openNoteIds.has(taskId)) {
+                openNoteIds.delete(taskId);
+            } else {
+                openNoteIds.add(taskId);
+            }
+            renderQueue();
+            if (openNoteIds.has(taskId)) {
+                const ta = document.getElementById(`noteInput-${taskId}`);
+                if (ta) setTimeout(() => ta.focus(), 30);
+            }
+        }
+
+        async function saveCardNote(taskId) {
+            const ta = document.getElementById(`noteInput-${taskId}`);
+            if (!ta) return;
+            const text = ta.value.trim();
+            const res = await fetch(`/api/tasks/${taskId}/notes`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ notes: text })
+            });
+            if (!res.ok) return showToast("Could not save note");
+
+            const task = allTasks.find(t => t.id === taskId);
+            if (task) task.notes = text;
+            openNoteIds.delete(taskId);
+            renderQueue();
+            showToast("Block note saved");
+        }
+
         // --- Tasks & Blueprints ---
 
-        async function loadTasks() {
+        async function loadTasks(isBackground = false) {
             const res = await fetch("/api/tasks");
             if (res.status === 401) return showAuthScreen();
             allTasks = await res.json();
-            renderQueue();
+            if (!isBackground || !isEditingNotesOrDragging()) {
+                renderQueue();
+            }
             renderDial();
             if (coupleState.paired) renderCoupleHub();
         }
@@ -2147,6 +2480,8 @@
             if (!res.ok) return showToast("Could not load blueprint");
             const data = await res.json();
             activeTaskId = null;
+            openNoteIds.clear();
+            heroNotesOpen = false;
             stopTimer();
             showToast(`Loaded "${data.name}" routine`);
             await loadTasks();
@@ -2191,6 +2526,9 @@
 
             if (!active) {
                 activeTaskId = null;
+                heroNotesOpen = false;
+                document.getElementById("heroNotesPanel").classList.remove("open");
+                updateHeroNotePreview();
                 stopTimer();
                 document.getElementById("heroCategory").textContent = "ALL CLEAR";
                 document.getElementById("heroTitle").textContent = "You crushed your queue!";
@@ -2206,6 +2544,8 @@
             if (activeTaskId !== active.id) {
                 activeTaskId = active.id;
                 remainingSeconds = active.duration_mins * 60;
+                heroNotesOpen = false;
+                document.getElementById("heroNotesPanel").classList.remove("open");
                 stopTimer();
             }
 
@@ -2215,31 +2555,82 @@
             document.getElementById("heroTitle").textContent = active.title;
             document.getElementById("timerDisplay").textContent = formatTimer(remainingSeconds);
 
+            const heroInput = document.getElementById("heroNotesInput");
+            if (document.activeElement !== heroInput) {
+                heroInput.value = active.notes || "";
+            }
+            updateHeroNotePreview();
+
             let offsetMins = Math.ceil(remainingSeconds / 60);
             let cursor = new Date(Date.now() + remainingSeconds * 1000);
-            const upcomingHtml = queue.slice(1).map(task => {
+            const upcoming = queue.slice(1);
+            const upcomingHtml = upcoming.map((task, idx) => {
                 const startLabel = formatClock(cursor);
                 const sharedBadges = getSharedSyncBadge(task, offsetMins);
                 offsetMins += task.duration_mins;
                 cursor = new Date(cursor.getTime() + task.duration_mins * 60000);
                 const color = COLORS[task.category] || "#f04438";
                 const catLabel = escapeHtml(getCategoryLabel(task.category));
-                return `
-                    <div class="task-card ${task.shared_group_id ? "shared-card" : ""}">
-                        <div class="task-left">
-                            <span class="dot" style="background:${color}"></span>
-                            <div>
-                                <div class="task-title">
-                                    <span>${escapeHtml(task.title)}</span>
-                                    ${sharedBadges}
+                const noteText = (task.notes || "").trim();
+                const isNoteOpen = openNoteIds.has(task.id);
+                const isLast = idx === upcoming.length - 1;
+
+                const snippetHtml = (noteText && !isNoteOpen)
+                    ? `<div class="task-note-snippet" onclick="toggleCardNote(${task.id})" title="Click to edit note">📝 ${escapeHtml(noteText)}</div>`
+                    : "";
+
+                const drawerHtml = isNoteOpen
+                    ? `
+                        <div class="task-note-drawer">
+                            <textarea id="noteInput-${task.id}" class="note-textarea" maxlength="2000"
+                                      placeholder="Add notes or sub-steps for this block..."
+                                      onkeydown="if((event.ctrlKey || event.metaKey) && event.key==='Enter') saveCardNote(${task.id})">${escapeHtml(task.notes || "")}</textarea>
+                            <div class="note-actions">
+                                <span class="note-hint">Ctrl+Enter to save</span>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="btn-ghost btn-sm" onclick="toggleCardNote(${task.id})">Cancel</button>
+                                    <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="saveCardNote(${task.id})">Save</button>
                                 </div>
-                                <div class="task-meta">${catLabel} • ${task.duration_mins}m ${task.is_essential ? "• Anchor" : ""}</div>
                             </div>
                         </div>
-                        <div class="task-right">
-                            <span class="time-tag">${startLabel}</span>
-                            <button class="del-btn" onclick="deleteTask(${task.id})">✕</button>
+                    `
+                    : "";
+
+                return `
+                    <div class="task-card ${task.shared_group_id ? "shared-card" : ""}"
+                         data-task-id="${task.id}"
+                         draggable="true"
+                         ondragstart="handleDragStart(event, ${task.id})"
+                         ondragover="handleDragOver(event, ${task.id})"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDropOnCard(event, ${task.id})"
+                         ondragend="handleDragEnd()">
+                        <div class="task-main-row">
+                            <div class="task-left">
+                                <span class="drag-handle"
+                                      title="Drag to reorder"
+                                      ontouchstart="handleTouchStart(event, ${task.id})"
+                                      ontouchmove="handleTouchMove(event)"
+                                      ontouchend="handleTouchEnd()">⋮⋮</span>
+                                <span class="dot" style="background:${color}"></span>
+                                <div style="min-width:0;">
+                                    <div class="task-title">
+                                        <span>${escapeHtml(task.title)}</span>
+                                        ${sharedBadges}
+                                    </div>
+                                    <div class="task-meta">${catLabel} • ${task.duration_mins}m ${task.is_essential ? "• Anchor" : ""}</div>
+                                    ${snippetHtml}
+                                </div>
+                            </div>
+                            <div class="task-right">
+                                <span class="time-tag">${startLabel}</span>
+                                <button type="button" class="mini-btn" onclick="moveTaskByDelta(${task.id}, -1)" title="${idx === 0 ? "Move to Active Focus" : "Move up"}">↑</button>
+                                <button type="button" class="mini-btn" onclick="moveTaskByDelta(${task.id}, 1)" ${isLast ? "disabled" : ""} title="Move down">↓</button>
+                                <button type="button" class="mini-btn ${noteText ? "has-note" : ""}" onclick="toggleCardNote(${task.id})" title="Block notes">📝</button>
+                                <button type="button" class="del-btn" onclick="deleteTask(${task.id})" title="Delete block">✕</button>
+                            </div>
                         </div>
+                        ${drawerHtml}
                     </div>
                 `;
             }).join("");
@@ -2373,6 +2764,7 @@
             if (!activeTaskId) return;
             await fetch(`/api/tasks/${activeTaskId}/complete`, { method: "POST" });
             activeTaskId = null;
+            heroNotesOpen = false;
             showToast("Block completed!");
             await loadTasks();
         }
@@ -2383,21 +2775,24 @@
             const category = document.getElementById("newCategory").value;
             const is_essential = document.getElementById("newEssential").checked;
             const is_shared = coupleState.paired && document.getElementById("newShared").checked;
+            const notes = document.getElementById("newNotes").value.trim();
             if (!title) return showToast("Enter a block name first");
 
             const res = await fetch("/api/tasks", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ title, category, duration_mins, is_essential, is_shared })
+                body: JSON.stringify({ title, category, duration_mins, is_essential, is_shared, notes })
             });
             const data = await res.json();
             document.getElementById("newTitle").value = "";
+            document.getElementById("newNotes").value = "";
             document.getElementById("newShared").checked = false;
             showToast(data.synced_with_partner ? "Added to both queues (♡ Together)" : "Added to queue");
             await loadTasks();
         }
 
         async function deleteTask(id) {
+            openNoteIds.delete(id);
             await fetch(`/api/tasks/${id}`, { method: "DELETE" });
             await loadTasks();
         }
@@ -2425,7 +2820,7 @@
 
         document.addEventListener("visibilitychange", () => {
             if (!document.hidden && currentUser) {
-                loadTasks();
+                if (!isEditingNotesOrDragging()) loadTasks();
                 loadSettings();
                 loadBlueprints();
                 loadCoupleStatus();

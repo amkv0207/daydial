@@ -70,6 +70,15 @@ class TaskCreate(BaseModel):
     duration_mins: int = 45
     is_essential: bool = True
     is_shared: bool = False
+    notes: str = ""
+
+
+class TaskNotesUpdate(BaseModel):
+    notes: str = ""
+
+
+class TaskReorderBody(BaseModel):
+    task_ids: list[int]
 
 
 class TemplateCreate(BaseModel):
@@ -211,7 +220,8 @@ def init_db():
             is_essential INTEGER NOT NULL DEFAULT 1,
             completed INTEGER NOT NULL DEFAULT 0,
             position INTEGER NOT NULL,
-            shared_group_id TEXT DEFAULT NULL
+            shared_group_id TEXT DEFAULT NULL,
+            notes TEXT NOT NULL DEFAULT ''
         )
     """)
 
@@ -248,12 +258,17 @@ def init_db():
         )
     """)
 
+    # Safe migrations for existing Neon Postgres and SQLite databases
     if IS_POSTGRES:
         conn.execute("ALTER TABLE couple_messages ADD COLUMN IF NOT EXISTS media_data BYTEA DEFAULT NULL")
+        conn.execute("ALTER TABLE user_tasks ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT ''")
     else:
-        existing_cols = {row["name"] for row in conn.execute("PRAGMA table_info(couple_messages)").fetchall()}
-        if "media_data" not in existing_cols:
+        msg_cols = {row["name"] for row in conn.execute("PRAGMA table_info(couple_messages)").fetchall()}
+        if "media_data" not in msg_cols:
             conn.execute("ALTER TABLE couple_messages ADD COLUMN media_data BLOB DEFAULT NULL")
+        task_cols = {row["name"] for row in conn.execute("PRAGMA table_info(user_tasks)").fetchall()}
+        if "notes" not in task_cols:
+            conn.execute("ALTER TABLE user_tasks ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
 
     conn.commit()
     conn.close()
@@ -276,16 +291,16 @@ def seed_new_user_data(conn, user_id: int, display_name: str):
     )
 
     starter_tasks = [
-        (user_id, "Project Coding", "Deep Work", 90, 1, 0, 1),
-        (user_id, "Gym & Mobility", "Health", 60, 1, 0, 2),
-        (user_id, "Admin & Follow-Ups", "Deep Work", 45, 0, 0, 3),
-        (user_id, "Flex Catch-Up Buffer", "Buffer", 60, 0, 0, 4),
-        (user_id, "Evening Wind-Down", "Recharge", 60, 1, 0, 5),
+        (user_id, "Project Coding", "Deep Work", 90, 1, 0, 1, ""),
+        (user_id, "Gym & Mobility", "Health", 60, 1, 0, 2, ""),
+        (user_id, "Admin & Follow-Ups", "Deep Work", 45, 0, 0, 3, ""),
+        (user_id, "Flex Catch-Up Buffer", "Buffer", 60, 0, 0, 4, ""),
+        (user_id, "Evening Wind-Down", "Recharge", 60, 1, 0, 5, ""),
     ]
     conn.executemany(
         """
-        INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position, notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """,
         starter_tasks,
     )
@@ -295,21 +310,21 @@ def seed_new_user_data(conn, user_id: int, display_name: str):
             user_id,
             "Balanced Day",
             json.dumps([
-                {"title": "Core Deep Session", "category": "Deep Work", "duration_mins": 90, "is_essential": True},
-                {"title": "Workout & Recovery", "category": "Health", "duration_mins": 60, "is_essential": True},
-                {"title": "Admin & Follow-Ups", "category": "Deep Work", "duration_mins": 45, "is_essential": False},
-                {"title": "Flex Catch-Up Buffer", "category": "Buffer", "duration_mins": 60, "is_essential": False},
-                {"title": "Evening Wind-Down", "category": "Recharge", "duration_mins": 60, "is_essential": True},
+                {"title": "Core Deep Session", "category": "Deep Work", "duration_mins": 90, "is_essential": True, "notes": ""},
+                {"title": "Workout & Recovery", "category": "Health", "duration_mins": 60, "is_essential": True, "notes": ""},
+                {"title": "Admin & Follow-Ups", "category": "Deep Work", "duration_mins": 45, "is_essential": False, "notes": ""},
+                {"title": "Flex Catch-Up Buffer", "category": "Buffer", "duration_mins": 60, "is_essential": False, "notes": ""},
+                {"title": "Evening Wind-Down", "category": "Recharge", "duration_mins": 60, "is_essential": True, "notes": ""},
             ]),
         ),
         (
             user_id,
             "Light Weekend",
             json.dumps([
-                {"title": "Workout / Walk", "category": "Health", "duration_mins": 60, "is_essential": True},
-                {"title": "Weekly Plan & Reset", "category": "Deep Work", "duration_mins": 30, "is_essential": True},
-                {"title": "Open Buffer", "category": "Buffer", "duration_mins": 45, "is_essential": False},
-                {"title": "Hobbies & Recharge", "category": "Recharge", "duration_mins": 120, "is_essential": True},
+                {"title": "Workout / Walk", "category": "Health", "duration_mins": 60, "is_essential": True, "notes": ""},
+                {"title": "Weekly Plan & Reset", "category": "Deep Work", "duration_mins": 30, "is_essential": True, "notes": ""},
+                {"title": "Open Buffer", "category": "Buffer", "duration_mins": 45, "is_essential": False, "notes": ""},
+                {"title": "Hobbies & Recharge", "category": "Recharge", "duration_mins": 120, "is_essential": True, "notes": ""},
             ]),
         ),
     ]
@@ -465,7 +480,7 @@ def home(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
     return {"status": "ok", "db": "postgres" if IS_POSTGRES else "sqlite"}
 
@@ -559,6 +574,7 @@ def get_tasks(user=Depends(get_current_user)):
 @app.post("/api/tasks")
 def add_task(task: TaskCreate, user=Depends(get_current_user)):
     title = task.title.strip()
+    notes = task.notes.strip()[:2000]
     if not title:
         raise HTTPException(status_code=400, detail="Enter a block title")
 
@@ -576,10 +592,10 @@ def add_task(task: TaskCreate, user=Depends(get_current_user)):
 
     conn.execute(
         """
-        INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position, shared_group_id)
-        VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+        INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position, shared_group_id, notes)
+        VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)
         """,
-        (user["id"], title, task.category, max(5, task.duration_mins), int(task.is_essential), max_pos + 1, shared_group_id),
+        (user["id"], title, task.category, max(5, task.duration_mins), int(task.is_essential), max_pos + 1, shared_group_id, notes),
     )
 
     if synced_with_partner:
@@ -590,15 +606,60 @@ def add_task(task: TaskCreate, user=Depends(get_current_user)):
         ).fetchone()["max_pos"]
         conn.execute(
             """
-            INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position, shared_group_id)
-            VALUES (?, ?, ?, ?, 1, 0, ?, ?)
+            INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position, shared_group_id, notes)
+            VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?)
             """,
-            (partner_id, title, task.category, max(5, task.duration_mins), p_max_pos + 1, shared_group_id),
+            (partner_id, title, task.category, max(5, task.duration_mins), p_max_pos + 1, shared_group_id, notes),
         )
 
     conn.commit()
     conn.close()
     return {"status": "added", "synced_with_partner": synced_with_partner}
+
+
+@app.post("/api/tasks/reorder")
+def reorder_tasks(data: TaskReorderBody, user=Depends(get_current_user)):
+    if not data.task_ids:
+        return {"status": "unchanged"}
+
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT id, position FROM user_tasks WHERE user_id = ? ORDER BY position ASC",
+        (user["id"],),
+    ).fetchall()
+    pos_by_id = {row["id"]: row["position"] for row in rows}
+
+    seen = set()
+    valid_ids = []
+    for tid in data.task_ids:
+        if tid in pos_by_id and tid not in seen:
+            seen.add(tid)
+            valid_ids.append(tid)
+
+    if len(valid_ids) >= 2:
+        target_slots = sorted(pos_by_id[tid] for tid in valid_ids)
+        for tid, new_pos in zip(valid_ids, target_slots):
+            conn.execute(
+                "UPDATE user_tasks SET position = ? WHERE id = ? AND user_id = ?",
+                (new_pos, tid, user["id"]),
+            )
+        conn.commit()
+
+    conn.close()
+    return {"status": "reordered"}
+
+
+@app.post("/api/tasks/{task_id}/notes")
+def update_task_notes(task_id: int, data: TaskNotesUpdate, user=Depends(get_current_user)):
+    notes = data.notes.strip()[:2000]
+    conn = get_db()
+    conn.execute(
+        "UPDATE user_tasks SET notes = ? WHERE id = ? AND user_id = ?",
+        (notes, task_id, user["id"]),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "saved", "notes": notes}
 
 
 @app.post("/api/tasks/{task_id}/complete")
@@ -724,7 +785,7 @@ def save_template(data: TemplateCreate, user=Depends(get_current_user)):
 
     conn = get_db()
     rows = conn.execute(
-        "SELECT title, category, duration_mins, is_essential FROM user_tasks WHERE user_id = ? ORDER BY position ASC",
+        "SELECT title, category, duration_mins, is_essential, notes FROM user_tasks WHERE user_id = ? ORDER BY position ASC",
         (user["id"],),
     ).fetchall()
     if not rows:
@@ -737,6 +798,7 @@ def save_template(data: TemplateCreate, user=Depends(get_current_user)):
             "category": row["category"],
             "duration_mins": int(row["duration_mins"]),
             "is_essential": bool(row["is_essential"]),
+            "notes": row["notes"] or "",
         }
         for row in rows
     ]
@@ -770,8 +832,8 @@ def load_template(template_id: int, user=Depends(get_current_user)):
     for idx, item in enumerate(items, start=1):
         conn.execute(
             """
-            INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position)
-            VALUES (?, ?, ?, ?, ?, 0, ?)
+            INSERT INTO user_tasks (user_id, title, category, duration_mins, is_essential, completed, position, notes)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?)
             """,
             (
                 user["id"],
@@ -780,6 +842,7 @@ def load_template(template_id: int, user=Depends(get_current_user)):
                 max(5, int(item["duration_mins"])),
                 int(bool(item["is_essential"])),
                 idx,
+                str(item.get("notes", "") or "")[:2000],
             ),
         )
     conn.commit()
