@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+daydial.db
+uploads/
+.idea/

@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b111a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DayDial">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.svg">
+    <title>DayDial — Adaptive Queue</title>
+    <style>
+        :root {
+            --bg: #0b111a;
+            --surface: #131c29;
+            --surface-light: #1c2839;
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #eef4ff;
+            --muted: #8a9bb5;
+            --accent: #f04438;
+            --accent-rgb: 240, 68, 56;
+            --accent-ink: #ffffff;
+            --green: #34d399;
+            --amber: #fbbf24;
+            --danger: #f87171;
+            --violet: #a78bfa;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+        body {
+            background: radial-gradient(circle at top, rgba(var(--accent-rgb), 0.14) 0%, var(--bg) 62%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px 14px 92px;
+            transition: background 0.3s;
+        }
+
+        /* --- Auth Screen --- */
+        .auth-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at top, rgba(var(--accent-rgb), 0.16) 0%, var(--bg) 65%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 80;
+        }
+
+        .auth-overlay.open { display: flex; }
+
+        .auth-card {
+            width: 100%;
+            max-width: 390px;
+            background: var(--surface);
+            border: 1px solid rgba(var(--accent-rgb), 0.35);
+            border-radius: 22px;
+            padding: 26px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        .auth-brand { display: flex; align-items: center; gap: 10px; justify-content: center; }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .auth-tab { background: transparent; color: var(--muted); padding: 8px; border-radius: 9px; font-size: 0.84rem; }
+        .auth-tab.active { background: var(--surface-light); color: var(--text); }
+        .auth-error { font-size: 0.8rem; color: var(--amber); text-align: center; min-height: 16px; }
+
+        /* --- Main Shell --- */
+        .app-shell {
+            width: 100%;
+            max-width: 440px;
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .app-shell.visible { display: flex; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 2px;
+            gap: 10px;
+        }
+
+        .brand-wrap { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { width: 26px; height: 26px; border-radius: 7px; }
+        .brand { font-size: 1.05rem; letter-spacing: 0.14em; font-weight: 700; color: var(--text); }
+        .header-controls { display: flex; align-items: center; gap: 10px; }
+
+        .install-btn {
+            display: none;
+            background: rgba(var(--accent-rgb), 0.16);
+            color: var(--accent);
+            border: 1px solid rgba(var(--accent-rgb), 0.4);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .icon-btn {
+            background: var(--surface-light);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 0.8rem;
+        }
+
+        .toggle-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.76rem;
+            color: var(--muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .switch {
+            width: 38px;
+            height: 21px;
+            background: var(--surface-light);
+            border-radius: 999px;
+            position: relative;
+            transition: background 0.25s;
+            border: 1px solid var(--border);
+        }
+
+        .switch::after {
+            content: "";
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #fff;
+            top: 2px;
+            left: 3px;
+            transition: transform 0.25s;
+        }
+
+        .switch.active { background: var(--accent); }
+        .switch.active::after { transform: translateX(16px); }
+
+        .greeting-bar { padding: 2px 2px 4px; display: flex; flex-direction: column; gap: 3px; }
+        .greeting-main { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+        .greeting-sub { font-size: 0.84rem; color: var(--muted); }
+
+        .dashboard-grid { display: flex; flex-direction: column; gap: 14px; }
+        .right-column { display: contents; }
+
+        .view { display: none; flex-direction: column; gap: 14px; }
+        .view.active { display: flex; }
+
+        .section-label {
+            display: none;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+            text-transform: uppercase;
+            padding-left: 2px;
+        }
+
+        /* Hero Focus Card */
+        .hero-card {
+            background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.18), rgba(19, 28, 41, 0.96));
+            border: 1px solid rgba(var(--accent-rgb), 0.45);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.25s, background 0.25s;
+        }
+
+        .hero-label { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+        .hero-title { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
+        .timer { font-size: 2.9rem; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); margin: 14px 0; font-variant-numeric: tabular-nums; }
+        .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.12s, opacity 0.2s, background 0.2s, border-color 0.2s;
+        }
+
+        button:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-primary { background: var(--accent); color: var(--accent-ink); flex: 1; }
+        .btn-ghost { background: var(--surface-light); color: var(--text); border: 1px solid var(--border); }
+        .btn-done { background: rgba(52, 211, 153, 0.18); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+        .btn-danger-ghost { background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+        .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 9px; }
+
+        /* Queue List */
+        .queue-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .task-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .task-card.shared-card { border-color: rgba(167, 139, 250, 0.38); }
+        .task-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .task-title { font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .task-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+        .task-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .time-tag { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+        .del-btn { background: transparent; color: #64748b; padding: 4px 6px; font-size: 0.9rem; }
+        .del-btn:hover { color: var(--danger); }
+
+        .pill { font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+        .pill-together { background: rgba(167, 139, 250, 0.16); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.35); }
+        .pill-sync-ok { background: rgba(52, 211, 153, 0.14); color: var(--green); }
+        .pill-sync-late { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+
+        /* Finish Banner */
+        .finish-bar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 13px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            transition: border-color 0.25s, background 0.25s;
+        }
+
+        .finish-bar.warning { background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.5); }
+        .finish-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+        .finish-sub { font-size: 0.74rem; color: var(--muted); }
+        .finish-bar.warning .finish-sub { color: var(--amber); }
+
+        /* Add Task Form */
+        .add-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .form-row { display: flex; gap: 8px; align-items: center; }
+
+        input, select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 9px 11px;
+            font-size: 0.85rem;
+            outline: none;
+            color-scheme: dark;
+            width: 100%;
+        }
+
+        input[type="checkbox"] { width: auto; }
+        input:focus, select:focus { border-color: var(--accent); }
+        .grow { flex: 1; }
+
+        .check-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78rem;
+            color: var(--muted);
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        /* --- Couple Mode Card & WhatsApp-Style Chat --- */
+        .couple-card {
+            background: linear-gradient(160deg, rgba(167, 139, 250, 0.11), var(--surface) 55%);
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            border-radius: 22px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .couple-status-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .couple-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .couple-name { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+        .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(52, 211, 153, 0.7); }
+        .status-dot.low { background: var(--amber); box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
+
+        .code-box {
+            background: var(--bg);
+            border: 1px dashed rgba(167, 139, 250, 0.5);
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .code-value { font-size: 1.65rem; font-weight: 700; letter-spacing: 0.16em; color: var(--violet); font-variant-numeric: tabular-nums; }
+
+        .partner-pulse {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .pulse-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; gap: 8px; }
+
+        .radar-box {
+            background: rgba(52, 211, 153, 0.09);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .radar-box.tight { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.35); }
+        .radar-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+        .radar-value { font-size: 0.88rem; font-weight: 700; color: var(--green); }
+        .radar-box.tight .radar-value { color: var(--amber); }
+
+        .partner-upcoming { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid var(--border); }
+        .partner-up-item { display: flex; justify-content: space-between; font-size: 0.79rem; color: var(--muted); }
+
+        .vis-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .vis-pills { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+        .vis-pill { background: transparent; color: var(--muted); padding: 4px 10px; font-size: 0.73rem; border-radius: 7px; }
+        .vis-pill.active { background: var(--surface-light); color: var(--text); }
+
+        /* Chat Shell */
+        .chat-shell {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+
+        .chat-shell.open { display: flex; }
+
+        .chat-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .chat-messages {
+            background: #0a0f17;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            height: 330px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-empty {
+            margin: auto;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--muted);
+            padding: 20px 10px;
+        }
+
+        .msg-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 84%;
+        }
+
+        .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+        .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+
+        .msg-bubble {
+            padding: 8px 11px 6px;
+            border-radius: 15px;
+            font-size: 0.87rem;
+            line-height: 1.4;
+            word-break: break-word;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .msg-row.mine .msg-bubble {
+            background: rgba(var(--accent-rgb), 0.24);
+            border: 1px solid rgba(var(--accent-rgb), 0.45);
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-row.theirs .msg-bubble {
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg-img {
+            max-width: 220px;
+            max-height: 240px;
+            border-radius: 10px;
+            object-fit: cover;
+            cursor: pointer;
+            display: block;
+        }
+
+        .msg-video {
+            max-width: 230px;
+            max-height: 230px;
+            border-radius: 10px;
+            background: #000;
+            display: block;
+        }
+
+        .msg-audio {
+            width: 215px;
+            max-width: 100%;
+            height: 36px;
+        }
+
+        .msg-file-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: var(--text);
+            text-decoration: none;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .msg-meta {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            font-size: 0.67rem;
+            color: var(--muted);
+            margin-top: -2px;
+        }
+
+        .msg-ticks { font-weight: 700; letter-spacing: -0.08em; }
+        .msg-ticks.seen { color: #38e8ff; }
+
+        .msg-del {
+            background: transparent;
+            color: var(--muted);
+            padding: 0 2px;
+            font-size: 0.72rem;
+            opacity: 0.6;
+        }
+        .msg-del:hover { color: var(--danger); opacity: 1; }
+
+        .quick-replies {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            scrollbar-width: none;
+        }
+        .quick-replies::-webkit-scrollbar { display: none; }
+
+        .quick-chip {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .quick-chip:hover { color: var(--text); border-color: var(--violet); }
+
+        .media-preview-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg);
+            border: 1px solid rgba(167, 139, 250, 0.4);
+            border-radius: 12px;
+            padding: 7px 10px;
+            font-size: 0.78rem;
+        }
+        .media-preview-bar.show { display: flex; }
+
+        .media-preview-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .media-preview-thumb { width: 34px; height: 34px; border-radius: 7px; object-fit: cover; display: none; }
+        .media-preview-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+
+        .rec-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(240, 68, 56, 0.14);
+            border: 1px solid rgba(240, 68, 56, 0.5);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 0.82rem;
+        }
+        .rec-bar.show { display: flex; }
+
+        .rec-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #f04438;
+            display: inline-block;
+            margin-right: 6px;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+        .chat-composer {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .composer-icon-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .composer-send-btn {
+            background: var(--accent);
+            color: var(--accent-ink);
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 11px;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        /* Lightbox for Fullscreen Photos */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 14, 0.92);
+            backdrop-filter: blur(8px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 18px;
+            z-index: 95;
+        }
+        .lightbox.open { display: flex; }
+        .lightbox img { max-width: 94vw; max-height: 78vh; border-radius: 14px; object-fit: contain; }
+        .lightbox-actions { display: flex; gap: 10px; }
+
+        /* Day Dial Card */
+        .dial-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .window-pill {
+            font-size: 0.76rem;
+            color: var(--muted);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .dial-wrap { position: relative; width: 235px; height: 235px; }
+        .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .dial-open { font-size: 1.75rem; font-weight: 700; }
+        .dial-open.over { color: var(--amber); }
+        .dial-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+        .stats-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; text-align: center; }
+        .stat-val { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+        .stat-key { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+        .legend { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 0 6px; }
+        .legend-row { display: flex; justify-content: space-between; font-size: 0.9rem; }
+        .legend-left { display: flex; align-items: center; gap: 10px; }
+
+        /* Blueprints Card */
+        .blueprint-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .blueprint-head { display: flex; justify-content: space-between; align-items: center; }
+        .blueprint-title { font-size: 0.92rem; font-weight: 700; letter-spacing: 0.04em; }
+        .blueprint-hint { font-size: 0.75rem; color: var(--muted); }
+        .blueprint-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .blueprint-row {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .blueprint-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .blueprint-name { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .blueprint-meta { font-size: 0.74rem; color: var(--muted); }
+        .blueprint-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .blueprint-empty { font-size: 0.82rem; color: var(--muted); text-align: center; padding: 8px 0; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            border: 1px solid var(--accent);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+            z-index: 100;
+            text-align: center;
+            max-width: 90vw;
+        }
+        .toast.show { opacity: 1; }
+
+        /* Settings Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 10, 16, 0.78);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .modal-card {
+            width: 100%;
+            max-width: 430px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background: var(--surface);
+            border: 1px solid rgba(var(--accent-rgb), 0.35);
+            border-radius: 20px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        }
+
+        .modal-title { font-size: 1.15rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .field-label { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+        .modal-divider { height: 1px; background: var(--border); margin: 2px 0; }
+        .modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+        .swatch-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .swatch-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 9px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+        .swatch-btn.selected { border-color: var(--accent); color: var(--text); background: rgba(var(--accent-rgb), 0.16); }
+        .swatch-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+        .step-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .step-btn { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 9px; border-radius: 10px; font-size: 0.84rem; }
+        .step-btn.selected { background: rgba(var(--accent-rgb), 0.18); border-color: var(--accent); color: var(--accent); }
+
+        /* Bottom Nav (Mobile Only) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 28px);
+            max-width: 440px;
+            background: rgba(19, 28, 41, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 6px;
+            display: none;
+            gap: 6px;
+            z-index: 30;
+        }
+
+        .bottom-nav.visible { display: flex; }
+
+        .nav-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--muted);
+            padding: 10px 6px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            position: relative;
+        }
+        .nav-btn.active { background: var(--surface-light); color: var(--accent); }
+
+        .nav-badge {
+            display: none;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--accent);
+            color: var(--accent-ink);
+            font-size: 0.68rem;
+            font-weight: 700;
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            align-items: center;
+            justify-content: center;
+        }
+        .nav-badge.show { display: inline-flex; }
+
+        /* --- PC Widescreen Dashboard Breakpoint --- */
+        @media (min-width: 860px) {
+            body { padding: 28px 32px 40px; }
+            .app-shell { max-width: 1080px; gap: 20px; }
+            .dashboard-grid {
+                display: grid;
+                grid-template-columns: 1.15fr 1fr;
+                gap: 24px;
+                align-items: start;
+            }
+            .right-column { display: flex; flex-direction: column; gap: 20px; }
+            .view { display: flex !important; }
+            .section-label { display: block; }
+            .chat-messages { height: 290px; }
+            .bottom-nav { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast"></div>
+
+    <!-- FULLSCREEN PHOTO LIGHTBOX -->
+    <div id="lightbox" class="lightbox" onclick="if(event.target === this) closeLightbox()">
+        <img id="lightboxImg" src="" alt="Preview">
+        <div class="lightbox-actions">
+            <a id="lightboxDownload" class="btn-ghost btn-sm" style="text-decoration:none;" download>Download</a>
+            <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="closeLightbox()">Close</button>
+        </div>
+    </div>
+
+    <!-- AUTH OVERLAY -->
+    <div id="authOverlay" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <img src="/icon.svg" alt="DayDial" class="brand-logo">
+                <div class="brand">DAYDIAL</div>
+            </div>
+
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" id="tabLogin" onclick="setAuthMode('login')">Sign In</button>
+                <button type="button" class="auth-tab" id="tabRegister" onclick="setAuthMode('register')">Create Account</button>
+            </div>
+
+            <div class="field-group" id="authNameWrap" style="display:none;">
+                <label class="field-label" for="authDisplayName">Display Name</label>
+                <input id="authDisplayName" type="text" placeholder="e.g., Abhinav">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="authUsername">Username</label>
+                <input id="authUsername" type="text" autocomplete="username" placeholder="lowercase, no spaces" onkeydown="if(event.key==='Enter') submitAuth()">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="authPassword">Password</label>
+                <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter') submitAuth()">
+            </div>
+
+            <div class="auth-error" id="authError"></div>
+            <button type="button" class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">Sign In</button>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="profileModal" class="modal-backdrop" onclick="if(event.target === this) closeProfileModal()">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>Personalize Settings</span>
+                <span id="settingsUsernameBadge" style="font-size:0.75rem;color:var(--muted);font-weight:500;"></span>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="inputUserName">Your Name</label>
+                <input id="inputUserName" type="text" placeholder="e.g., Alex" onkeydown="if(event.key==='Enter') saveSettings()">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="inputDailyMotto">Daily Focus / Motto (Optional)</label>
+                <input id="inputDailyMotto" type="text" placeholder="e.g., Protect the 3 anchors." onkeydown="if(event.key==='Enter') saveSettings()">
+            </div>
+
+            <div class="field-row">
+                <div class="field-group">
+                    <label class="field-label" for="inputWakeTime">Wake Time</label>
+                    <input id="inputWakeTime" type="time" value="07:00">
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="inputBedTime">Bedtime</label>
+                    <input id="inputBedTime" type="time" value="23:00">
+                </div>
+            </div>
+
+            <div class="field-group">
+                <span class="field-label">Accent Theme</span>
+                <div class="swatch-row">
+                    <button type="button" class="swatch-btn" data-theme="red" onclick="selectDraftTheme('red')">
+                        <span class="swatch-dot" style="background:#f04438"></span>Red
+                    </button>
+                    <button type="button" class="swatch-btn" data-theme="brown" onclick="selectDraftTheme('brown')">
+                        <span class="swatch-dot" style="background:#b07850"></span>Brown
+                    </button>
+                    <button type="button" class="swatch-btn" data-theme="burgundy" onclick="selectDraftTheme('burgundy')">
+                        <span class="swatch-dot" style="background:#b02850"></span>Burgundy
+                    </button>
+                    <button type="button" class="swatch-btn" data-theme="violet" onclick="selectDraftTheme('violet')">
+                        <span class="swatch-dot" style="background:#a78bfa"></span>Violet
+                    </button>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <span class="field-label">Quick-Shift Step</span>
+                <div class="step-row">
+                    <button type="button" class="step-btn" data-shift="10" onclick="selectDraftShift(10)">+10m</button>
+                    <button type="button" class="step-btn" data-shift="15" onclick="selectDraftShift(15)">+15m</button>
+                    <button type="button" class="step-btn" data-shift="30" onclick="selectDraftShift(30)">+30m</button>
+                </div>
+            </div>
+
+            <div class="modal-divider"></div>
+
+            <div class="field-group">
+                <span class="field-label">Custom Mode Names</span>
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatDeepWork">
+                            <span class="swatch-dot" style="background:#f04438"></span>Focus Slot
+                        </label>
+                        <input id="inputCatDeepWork" type="text" placeholder="Deep Work" maxlength="22">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatHealth">
+                            <span class="swatch-dot" style="background:#a78bfa"></span>Health Slot
+                        </label>
+                        <input id="inputCatHealth" type="text" placeholder="Health" maxlength="22">
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatBuffer">
+                            <span class="swatch-dot" style="background:#b07850"></span>Buffer Slot
+                        </label>
+                        <input id="inputCatBuffer" type="text" placeholder="Buffer" maxlength="22">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatRecharge">
+                            <span class="swatch-dot" style="background:#b02850"></span>Rest Slot
+                        </label>
+                        <input id="inputCatRecharge" type="text" placeholder="Recharge" maxlength="22">
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" onclick="closeProfileModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="saveSettings()">Save Settings</button>
+            </div>
+
+            <div class="modal-divider"></div>
+            <button type="button" class="btn-danger-ghost" style="width:100%;" onclick="logout()">Sign Out</button>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="appShell" class="app-shell">
+        <header>
+            <div class="brand-wrap">
+                <img src="/icon.svg" alt="DayDial" class="brand-logo">
+                <div class="brand">DAYDIAL</div>
+            </div>
+            <div class="header-controls">
+                <button id="installBtn" class="install-btn" onclick="installPWA()">Install</button>
+                <button class="icon-btn" onclick="openProfileModal()">⚙ Settings</button>
+                <div class="toggle-wrap" onclick="toggleLowEnergy()">
+                    <span>Low Energy</span>
+                    <div class="switch" id="energySwitch"></div>
+                </div>
+            </div>
+        </header>
+
+        <div class="greeting-bar">
+            <div class="greeting-main" id="greetingMain">Ready to roll?</div>
+            <div class="greeting-sub" id="greetingSub">Focus on your anchors. Let the buffer handle the rest.</div>
+        </div>
+
+        <main class="dashboard-grid">
+            <!-- LEFT COLUMN (PC) / TAB 1 (MOBILE): NOW QUEUE -->
+            <section id="queueView" class="view active">
+                <div class="section-label">Now Queue</div>
+
+                <div class="hero-card" id="heroCard">
+                    <div class="hero-label" id="heroCategory">ACTIVE FOCUS</div>
+                    <div class="hero-title" id="heroTitle">Loading...</div>
+                    <div class="timer" id="timerDisplay">00:00:00</div>
+                    <div class="hero-actions">
+                        <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Start</button>
+                        <button class="btn-ghost" id="shiftBtn" onclick="shiftQueue()">+15m Shift</button>
+                        <button class="btn-done" onclick="completeActive()">Done</button>
+                    </div>
+                </div>
+
+                <div class="queue-list" id="queueList"></div>
+
+                <div class="finish-bar" id="finishBar">
+                    <span style="color: var(--muted);">Predicted Finish</span>
+                    <div class="finish-right">
+                        <strong id="finishTime" style="color: var(--accent);">--:--</strong>
+                        <span class="finish-sub" id="finishSub"></span>
+                    </div>
+                </div>
+
+                <div class="add-card">
+                    <div class="form-row">
+                        <input id="newTitle" class="grow" type="text" placeholder="Add block (e.g., DSA Practice)" onkeydown="if(event.key==='Enter') addTask()">
+                        <input id="newMins" type="number" value="45" min="5" max="360" style="width: 72px;" title="Minutes">
+                    </div>
+                    <div class="form-row" style="flex-wrap:wrap;">
+                        <select id="newCategory" class="grow" style="min-width:120px;">
+                            <option value="Deep Work" id="optDeepWork">Deep Work</option>
+                            <option value="Health" id="optHealth">Health</option>
+                            <option value="Buffer" id="optBuffer">Buffer</option>
+                            <option value="Recharge" id="optRecharge">Recharge</option>
+                        </select>
+                        <label class="check-label">
+                            <input id="newEssential" type="checkbox" checked> Anchor
+                        </label>
+                        <label class="check-label" id="togetherCheckWrap" style="display:none;color:var(--violet);">
+                            <input id="newShared" type="checkbox"> ♡ Together
+                        </label>
+                        <button class="btn-primary" style="flex:0;white-space:nowrap;" onclick="addTask()">+ Add</button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="right-column">
+                <!-- COUPLE MODE HUB + CHAT -->
+                <section id="coupleView" class="view">
+                    <div class="section-label">Couple Mode</div>
+
+                    <div class="couple-card">
+                        <div id="coupleStatusArea" class="couple-status-area"></div>
+
+                        <!-- Persistent Chat Area (never wiped during polling) -->
+                        <div id="coupleChatArea" class="chat-shell">
+                            <div class="chat-title-row">
+                                <span style="font-weight:600;color:var(--text);">Private Chat</span>
+                                <span>Photos • Videos • Voice • PDF</span>
+                            </div>
+
+                            <div id="chatMessages" class="chat-messages">
+                                <div class="chat-empty">No messages yet — say hi or share a photo.</div>
+                            </div>
+
+                            <div class="quick-replies">
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Cheering you on!')">Cheering you on!</button>
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Break soon?')">Break soon?</button>
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Done for the day')">Done for the day</button>
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Running a bit late')">Running a bit late</button>
+                            </div>
+
+                            <div id="mediaPreviewBar" class="media-preview-bar">
+                                <div class="media-preview-left">
+                                    <img id="mediaPreviewThumb" class="media-preview-thumb" alt="Selected media">
+                                    <span id="mediaPreviewName" class="media-preview-name"></span>
+                                </div>
+                                <button type="button" class="del-btn" onclick="clearSelectedMedia()" title="Remove attachment">✕</button>
+                            </div>
+
+                            <div id="recBar" class="rec-bar">
+                                <span><span class="rec-dot"></span>Recording <strong id="recTimer">0:00</strong></span>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="btn-ghost btn-sm" onclick="cancelVoiceRecord()">Cancel</button>
+                                    <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="stopAndSendVoice()">Send</button>
+                                </div>
+                            </div>
+
+                            <div class="chat-composer">
+                                <input id="chatFileInput" type="file" accept="image/*,video/*,audio/*,.pdf" style="display:none;" onchange="handleFileSelect(event)">
+                                <button type="button" class="composer-icon-btn" onclick="document.getElementById('chatFileInput').click()" title="Attach photo, video, audio, or PDF">📎</button>
+                                <button type="button" class="composer-icon-btn" id="micBtn" onclick="startVoiceRecord()" title="Record voice note">🎤</button>
+                                <input id="chatInput" class="grow" type="text" placeholder="Message or caption..." maxlength="2000" onkeydown="if(event.key==='Enter') sendChatMessage()">
+                                <button type="button" class="composer-send-btn" id="chatSendBtn" onclick="sendChatMessage()">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- AWAKE DAY DIAL + BLUEPRINTS -->
+                <section id="dialView" class="view">
+                    <div class="section-label">Awake Day Dial</div>
+
+                    <div class="dial-card">
+                        <div class="window-pill" id="windowPill" onclick="openProfileModal()" title="Click to adjust Wake & Bedtime">
+                            Awake: 7:00 AM – 11:00 PM
+                        </div>
+
+                        <div class="dial-wrap">
+                            <svg viewBox="0 0 220 220" width="235" height="235">
+                                <circle cx="110" cy="110" r="85" fill="none" stroke="#1c2839" stroke-width="20" />
+                                <g id="dialArcs" transform="rotate(-90 110 110)"></g>
+                            </svg>
+                            <div class="dial-center">
+                                <div class="dial-open" id="dialOpenText">--</div>
+                                <div class="dial-sub" id="dialSubText">Open today</div>
+                            </div>
+                        </div>
+
+                        <div class="stats-row">
+                            <div class="stat-box">
+                                <div class="stat-val" id="statDone">0</div>
+                                <div class="stat-key">Completed</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-val" id="statLeft">0</div>
+                                <div class="stat-key">Remaining</div>
+                            </div>
+                        </div>
+
+                        <div class="legend" id="dialLegend"></div>
+                        <button class="btn-ghost" style="width: 100%;" onclick="resetDay()">Reset Completed Blocks</button>
+                    </div>
+
+                    <div class="blueprint-card">
+                        <div class="blueprint-head">
+                            <div class="blueprint-title">Routine Blueprints</div>
+                            <div class="blueprint-hint">1-tap daily switch</div>
+                        </div>
+
+                        <div class="blueprint-list" id="blueprintList"></div>
+
+                        <div class="form-row">
+                            <input id="newTemplateName" class="grow" type="text" placeholder="Save current queue as (e.g., Mon–Sat)" maxlength="30" onkeydown="if(event.key==='Enter') saveBlueprint()">
+                            <button class="btn-primary btn-sm" style="flex:0;white-space:nowrap;" onclick="saveBlueprint()">Save</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <nav id="bottomNav" class="bottom-nav">
+        <button class="nav-btn active" id="navQueue" onclick="switchView('queue')">Now Queue</button>
+        <button class="nav-btn" id="navDial" onclick="switchView('dial')">Day Dial</button>
+        <button class="nav-btn" id="navCouple" onclick="switchView('couple')">
+            ♡ Couple
+            <span class="nav-badge" id="coupleNavBadge"></span>
+        </button>
+    </nav>
+
+    <script>
+        const COLORS = {
+            "Deep Work": "#f04438",
+            "Health": "#a78bfa",
+            "Buffer": "#b07850",
+            "Recharge": "#b02850"
+        };
+
+        const THEMES = {
+            red:      { hex: "#f04438", rgb: "240, 68, 56",   ink: "#ffffff" },
+            brown:    { hex: "#b07850", rgb: "176, 120, 80",  ink: "#160d06" },
+            burgundy: { hex: "#b02850", rgb: "176, 40, 80",   ink: "#ffffff" },
+            violet:   { hex: "#a78bfa", rgb: "167, 139, 250", ink: "#120924" }
+        };
+
+        const GREETINGS = [
+            name => name ? `Ready to roll, ${name}?` : "Ready to roll?",
+            name => name ? `Let's lock in, ${name}.` : "Let's lock in.",
+            name => name ? `Own the day, ${name}.` : "Own the day.",
+            name => name ? `What's the mission, ${name}?` : "What's the mission?",
+            name => name ? `Good to see you, ${name}.` : "Good to see you."
+        ];
+        const activeGreetingIndex = Math.floor(Math.random() * GREETINGS.length);
+
+        let authMode = "login";
+        let currentUser = null;
+        let currentView = "queue";
+        let allTasks = [];
+        let allBlueprints = [];
+        let coupleState = { paired: false, my_visibility: "minimal", invite_code: null, unread_count: 0 };
+        let lastUnpairedRenderKey = "";
+        let renderedMsgMap = new Map();
+        let selectedMediaFile = null;
+        let previewObjectUrl = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recTimerInterval = null;
+        let recSeconds = 0;
+        let recCancelled = false;
+
+        let lowEnergy = false;
+        let activeTaskId = null;
+        let remainingSeconds = 0;
+        let timerInterval = null;
+        let statusPollInterval = null;
+        let chatPollInterval = null;
+        let deferredInstallPrompt = null;
+        let draftTheme = "red";
+        let draftShift = 15;
+        let userSettings = {
+            user_name: "",
+            daily_motto: "",
+            wake_time: "07:00",
+            bed_time: "23:00",
+            accent_theme: "red",
+            shift_mins: 15,
+            cat_deep_work: "Deep Work",
+            cat_health: "Health",
+            cat_buffer: "Buffer",
+            cat_recharge: "Recharge",
+            couple_visibility: "minimal"
+        };
+
+        if ("serviceWorker" in navigator && window.isSecureContext) {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.getElementById("installBtn").style.display = "inline-block";
+        });
+
+        async function installPWA() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            document.getElementById("installBtn").style.display = "none";
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.classList.add("show");
+            setTimeout(() => el.classList.remove("show"), 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+        }
+
+        function formatMsgTime(isoStr) {
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return "";
+            return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        }
+
+        // --- Lightbox ---
+
+        function openLightbox(url, filename) {
+            document.getElementById("lightboxImg").src = url;
+            const dl = document.getElementById("lightboxDownload");
+            dl.href = url;
+            dl.download = filename || "photo";
+            document.getElementById("lightbox").classList.add("open");
+        }
+
+        function closeLightbox() {
+            document.getElementById("lightbox").classList.remove("open");
+            document.getElementById("lightboxImg").src = "";
+        }
+
+        // --- Auth Flow ---
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+            document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+            document.getElementById("authNameWrap").style.display = mode === "register" ? "flex" : "none";
+            document.getElementById("authSubmitBtn").textContent = mode === "register" ? "Create Account" : "Sign In";
+            document.getElementById("authError").textContent = "";
+        }
+
+        function showAuthScreen() {
+            clearInterval(statusPollInterval);
+            clearInterval(chatPollInterval);
+            stopTimer();
+            resetChatDom();
+            document.getElementById("authOverlay").classList.add("open");
+            document.getElementById("appShell").classList.remove("visible");
+            document.getElementById("bottomNav").classList.remove("visible");
+        }
+
+        function showAppScreen() {
+            document.getElementById("authOverlay").classList.remove("open");
+            document.getElementById("appShell").classList.add("visible");
+            document.getElementById("bottomNav").classList.add("visible");
+        }
+
+        async function submitAuth() {
+            const username = document.getElementById("authUsername").value.trim();
+            const password = document.getElementById("authPassword").value;
+            const display_name = document.getElementById("authDisplayName").value.trim();
+            const errEl = document.getElementById("authError");
+            errEl.textContent = "";
+
+            const url = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+            const payload = authMode === "register" ? { username, password, display_name } : { username, password };
+
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                errEl.textContent = err.detail || "Authentication failed";
+                return;
+            }
+
+            document.getElementById("authPassword").value = "";
+            await initSession();
+        }
+
+        async function logout() {
+            await fetch("/api/auth/logout", { method: "POST" });
+            closeProfileModal();
+            currentUser = null;
+            allTasks = [];
+            activeTaskId = null;
+            lastUnpairedRenderKey = "";
+            showAuthScreen();
+            showToast("Signed out");
+        }
+
+        async function initSession() {
+            const res = await fetch("/api/auth/me");
+            if (!res.ok) {
+                showAuthScreen();
+                return;
+            }
+            currentUser = await res.json();
+            lowEnergy = Boolean(currentUser.low_energy);
+            document.getElementById("energySwitch").classList.toggle("active", lowEnergy);
+            showAppScreen();
+
+            await Promise.all([loadSettings(), loadTasks(), loadBlueprints(), loadCoupleStatus()]);
+            if (coupleState.paired) {
+                await loadMessages();
+            }
+
+            clearInterval(statusPollInterval);
+            statusPollInterval = setInterval(() => {
+                if (!document.hidden && currentUser) {
+                    loadCoupleStatus();
+                    loadTasks();
+                }
+            }, 15000);
+
+            clearInterval(chatPollInterval);
+            chatPollInterval = setInterval(() => {
+                if (!document.hidden && currentUser && coupleState.paired) {
+                    loadMessages();
+                }
+            }, 3000);
+        }
+
+        // --- Formatting & Time Helpers ---
+
+        function getCategoryLabel(key) {
+            const map = {
+                "Deep Work": userSettings.cat_deep_work || "Deep Work",
+                "Health": userSettings.cat_health || "Health",
+                "Buffer": userSettings.cat_buffer || "Buffer",
+                "Recharge": userSettings.cat_recharge || "Recharge"
+            };
+            return map[key] || key;
+        }
+
+        function applyCategoryLabels() {
+            document.getElementById("optDeepWork").textContent = getCategoryLabel("Deep Work");
+            document.getElementById("optHealth").textContent = getCategoryLabel("Health");
+            document.getElementById("optBuffer").textContent = getCategoryLabel("Buffer");
+            document.getElementById("optRecharge").textContent = getCategoryLabel("Recharge");
+        }
+
+        function applyTheme(themeName) {
+            const t = THEMES[themeName] || THEMES.red;
+            document.documentElement.style.setProperty("--accent", t.hex);
+            document.documentElement.style.setProperty("--accent-rgb", t.rgb);
+            document.documentElement.style.setProperty("--accent-ink", t.ink);
+        }
+
+        function applyShiftLabel() {
+            const step = userSettings.shift_mins || 15;
+            document.getElementById("shiftBtn").textContent = `+${step}m Shift`;
+        }
+
+        function selectDraftTheme(themeName) {
+            draftTheme = themeName;
+            applyTheme(themeName);
+            document.querySelectorAll(".swatch-btn").forEach(btn => {
+                btn.classList.toggle("selected", btn.dataset.theme === themeName);
+            });
+        }
+
+        function selectDraftShift(mins) {
+            draftShift = mins;
+            document.querySelectorAll(".step-btn").forEach(btn => {
+                btn.classList.toggle("selected", Number(btn.dataset.shift) === mins);
+            });
+        }
+
+        function formatTimer(secs) {
+            const h = String(Math.floor(secs / 3600)).padStart(2, "0");
+            const m = String(Math.floor((secs % 3600) / 60)).padStart(2, "0");
+            const s = String(secs % 60).padStart(2, "0");
+            return `${h}:${m}:${s}`;
+        }
+
+        function formatClock(date) {
+            return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        }
+
+        function formatHours(mins) {
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            if (h > 0 && m > 0) return `${h}h ${m}m`;
+            if (h > 0) return `${h}h`;
+            return `${m}m`;
+        }
+
+        function parseTimeToMins(timeStr, fallback) {
+            if (!timeStr || !timeStr.includes(":")) return fallback;
+            const [h, m] = timeStr.split(":").map(Number);
+            if (Number.isNaN(h) || Number.isNaN(m)) return fallback;
+            return h * 60 + m;
+        }
+
+        function formatTimeStr(timeStr) {
+            const mins = parseTimeToMins(timeStr, 0);
+            const d = new Date();
+            d.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+            return formatClock(d);
+        }
+
+        function getAwakeMinutes() {
+            const wakeM = parseTimeToMins(userSettings.wake_time, 7 * 60);
+            const bedM = parseTimeToMins(userSettings.bed_time, 23 * 60);
+            let diff = bedM - wakeM;
+            if (diff <= 0) diff += 1440;
+            return diff;
+        }
+
+        function getBedtimeDateFor(wakeStr, bedStr) {
+            const now = new Date();
+            const nowM = now.getHours() * 60 + now.getMinutes();
+            const wakeM = parseTimeToMins(wakeStr, 7 * 60);
+            const bedM = parseTimeToMins(bedStr, 23 * 60);
+
+            const bedDate = new Date(now);
+            bedDate.setHours(Math.floor(bedM / 60), bedM % 60, 0, 0);
+            if (bedM <= wakeM && nowM >= wakeM) {
+                bedDate.setDate(bedDate.getDate() + 1);
+            }
+            return bedDate;
+        }
+
+        function getMyRemainingMinutes() {
+            const queue = getVisibleQueue();
+            if (!queue.length) return 0;
+            let total = Math.ceil(remainingSeconds / 60);
+            for (let i = 1; i < queue.length; i++) {
+                total += queue[i].duration_mins;
+            }
+            return total;
+        }
+
+        // --- Settings ---
+
+        async function loadSettings() {
+            const res = await fetch("/api/settings");
+            if (!res.ok) return;
+            userSettings = await res.json();
+            applyTheme(userSettings.accent_theme || "red");
+            applyShiftLabel();
+            applyCategoryLabels();
+            renderGreeting();
+            renderQueue();
+            renderDial();
+            renderCoupleHub();
+        }
+
+        function renderGreeting() {
+            document.getElementById("greetingMain").textContent =
+                GREETINGS[activeGreetingIndex](userSettings.user_name);
+            document.getElementById("greetingSub").textContent =
+                userSettings.daily_motto || "Focus on your anchors. Let the buffer handle the rest.";
+        }
+
+        function openProfileModal() {
+            document.getElementById("settingsUsernameBadge").textContent = currentUser ? `@${currentUser.username}` : "";
+            document.getElementById("inputUserName").value = userSettings.user_name || "";
+            document.getElementById("inputDailyMotto").value = userSettings.daily_motto || "";
+            document.getElementById("inputWakeTime").value = userSettings.wake_time || "07:00";
+            document.getElementById("inputBedTime").value = userSettings.bed_time || "23:00";
+            document.getElementById("inputCatDeepWork").value = userSettings.cat_deep_work || "Deep Work";
+            document.getElementById("inputCatHealth").value = userSettings.cat_health || "Health";
+            document.getElementById("inputCatBuffer").value = userSettings.cat_buffer || "Buffer";
+            document.getElementById("inputCatRecharge").value = userSettings.cat_recharge || "Recharge";
+            selectDraftTheme(THEMES[userSettings.accent_theme] ? userSettings.accent_theme : "red");
+            selectDraftShift(Number(userSettings.shift_mins) || 15);
+            document.getElementById("profileModal").classList.add("open");
+        }
+
+        function closeProfileModal() {
+            applyTheme(userSettings.accent_theme || "red");
+            document.getElementById("profileModal").classList.remove("open");
+        }
+
+        async function saveSettings() {
+            const payload = {
+                user_name: document.getElementById("inputUserName").value.trim(),
+                daily_motto: document.getElementById("inputDailyMotto").value.trim(),
+                wake_time: document.getElementById("inputWakeTime").value || "07:00",
+                bed_time: document.getElementById("inputBedTime").value || "23:00",
+                accent_theme: draftTheme,
+                shift_mins: draftShift,
+                cat_deep_work: document.getElementById("inputCatDeepWork").value.trim() || "Deep Work",
+                cat_health: document.getElementById("inputCatHealth").value.trim() || "Health",
+                cat_buffer: document.getElementById("inputCatBuffer").value.trim() || "Buffer",
+                cat_recharge: document.getElementById("inputCatRecharge").value.trim() || "Recharge",
+                couple_visibility: coupleState.my_visibility || "minimal"
+            };
+
+            const res = await fetch("/api/settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) return showToast("Could not save settings");
+
+            userSettings = payload;
+            applyTheme(userSettings.accent_theme);
+            applyShiftLabel();
+            applyCategoryLabels();
+            renderGreeting();
+            renderQueue();
+            renderDial();
+            renderCoupleHub();
+            document.getElementById("profileModal").classList.remove("open");
+            showToast("Settings saved");
+        }
+
+        // --- Couple Mode Status ---
+
+        function updateUnreadBadge(count) {
+            const badge = document.getElementById("coupleNavBadge");
+            if (count > 0) {
+                badge.textContent = count > 99 ? "99+" : String(count);
+                badge.classList.add("show");
+            } else {
+                badge.textContent = "";
+                badge.classList.remove("show");
+            }
+        }
+
+        async function loadCoupleStatus() {
+            const res = await fetch("/api/couple/status");
+            if (!res.ok) return;
+            const wasPaired = coupleState.paired;
+            coupleState = await res.json();
+            document.getElementById("togetherCheckWrap").style.display = coupleState.paired ? "flex" : "none";
+            updateUnreadBadge(coupleState.unread_count || 0);
+            renderCoupleHub();
+            renderQueue();
+            if (!wasPaired && coupleState.paired) {
+                loadMessages();
+            }
+        }
+
+        function renderCoupleHub() {
+            const area = document.getElementById("coupleStatusArea");
+            const chatArea = document.getElementById("coupleChatArea");
+            if (!area) return;
+
+            if (!coupleState.paired) {
+                chatArea.classList.remove("open");
+                resetChatDom();
+
+                const key = "unpaired:" + (coupleState.invite_code || "");
+                if (lastUnpairedRenderKey === key) return;
+                lastUnpairedRenderKey = key;
+
+                const codeSection = coupleState.invite_code
+                    ? `
+                        <div class="code-box">
+                            <span style="font-size:0.75rem;color:var(--muted);">Share this 6-digit code with your partner</span>
+                            <div class="code-value">${escapeHtml(coupleState.invite_code)}</div>
+                            <button class="btn-ghost btn-sm" onclick="generateInviteCode()">Generate New Code</button>
+                        </div>
+                    `
+                    : `<button class="btn-primary" onclick="generateInviteCode()">Generate 6-Digit Pairing Code</button>`;
+
+                area.innerHTML = `
+                    <div class="couple-header">
+                        <div class="couple-name">♡ Couple Mode</div>
+                        <span class="pill pill-together">Not Linked</span>
+                    </div>
+                    <p style="font-size:0.82rem;color:var(--muted);line-height:1.45;">
+                        Keep your own private schedule while sharing live finish times, free-time overlap, Together blocks, and a private media chat.
+                    </p>
+                    ${codeSection}
+                    <div class="form-row">
+                        <input id="joinCodeInput" class="grow" type="text" placeholder="Enter partner's code (e.g., 482-910)" maxlength="7" onkeydown="if(event.key==='Enter') joinCouple()">
+                        <button class="btn-ghost btn-sm" style="white-space:nowrap;" onclick="joinCouple()">Link</button>
+                    </div>
+                `;
+                return;
+            }
+
+            lastUnpairedRenderKey = "";
+            chatArea.classList.add("open");
+
+            const p = coupleState.partner;
+            const now = new Date();
+            const myFinish = new Date(now.getTime() + getMyRemainingMinutes() * 60000);
+            const partnerFinish = new Date(now.getTime() + p.remaining_mins * 60000);
+            const myBed = getBedtimeDateFor(userSettings.wake_time, userSettings.bed_time);
+            const partnerBed = getBedtimeDateFor(p.wake_time, p.bed_time);
+
+            const overlapStart = myFinish > partnerFinish ? myFinish : partnerFinish;
+            const overlapEnd = myBed < partnerBed ? myBed : partnerBed;
+            const overlapMins = Math.round((overlapEnd - overlapStart) / 60000);
+
+            const radarHtml = overlapMins >= 15
+                ? `
+                    <div class="radar-box">
+                        <span class="radar-label">Shared Free-Time Radar</span>
+                        <div class="radar-value">Both free: ${formatClock(overlapStart)} – ${formatClock(overlapEnd)} (${formatHours(overlapMins)})</div>
+                    </div>
+                `
+                : `
+                    <div class="radar-box tight">
+                        <span class="radar-label">Shared Free-Time Radar</span>
+                        <div class="radar-value">No overlap before bedtime (${formatClock(overlapEnd)})</div>
+                    </div>
+                `;
+
+            const activeLine = p.tasks_left === 0
+                ? `<strong style="color:var(--green);">Free / Queue Clear</strong>`
+                : p.visibility === "open" && p.active_title
+                    ? `<strong>${escapeHtml(p.active_title)}</strong> <span style="color:var(--muted);">(${escapeHtml(p.active_category)})</span>`
+                    : `<strong>In ${escapeHtml(p.active_category)}</strong>`;
+
+            const upcomingHtml = p.visibility === "open" && p.upcoming && p.upcoming.length
+                ? `
+                    <div class="partner-upcoming">
+                        <span style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Up Next for ${escapeHtml(p.name)}</span>
+                        ${p.upcoming.map(u => `
+                            <div class="partner-up-item">
+                                <span>${u.is_shared ? "♡ " : ""}${escapeHtml(u.title)}</span>
+                                <span>${u.duration_mins}m</span>
+                            </div>
+                        `).join("")}
+                    </div>
+                `
+                : "";
+
+            area.innerHTML = `
+                <div class="couple-header">
+                    <div class="couple-name">
+                        <span class="status-dot ${p.low_energy ? "low" : ""}"></span>
+                        ${escapeHtml(p.name)}
+                    </div>
+                    <button class="btn-ghost btn-sm" onclick="unlinkCouple()" style="font-size:0.72rem;color:var(--muted);">Unlink</button>
+                </div>
+
+                <div class="partner-pulse">
+                    <div class="pulse-row">
+                        <span style="color:var(--muted);">Right Now</span>
+                        <span>${activeLine}</span>
+                    </div>
+                    <div class="pulse-row">
+                        <span style="color:var(--muted);">Predicted Finish</span>
+                        <strong style="color:var(--violet);">${p.tasks_left === 0 ? "Done" : formatClock(partnerFinish)}</strong>
+                    </div>
+                    ${p.low_energy ? `<div style="font-size:0.76rem;color:var(--amber);margin-top:2px;">Low Energy Mode — keeping today light</div>` : ""}
+                    ${upcomingHtml}
+                </div>
+
+                ${radarHtml}
+
+                <div class="vis-bar">
+                    <span style="font-size:0.75rem;color:var(--muted);">You share:</span>
+                    <div class="vis-pills">
+                        <button class="vis-pill ${coupleState.my_visibility === "minimal" ? "active" : ""}" onclick="setMyVisibility('minimal')">Minimal</button>
+                        <button class="vis-pill ${coupleState.my_visibility === "open" ? "active" : ""}" onclick="setMyVisibility('open')">Open</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function generateInviteCode() {
+            const res = await fetch("/api/couple/code", { method: "POST" });
+            if (!res.ok) return showToast("Could not generate code");
+            const data = await res.json();
+            coupleState.invite_code = data.code;
+            renderCoupleHub();
+            showToast(`Pairing code ready: ${data.code}`);
+        }
+
+        async function joinCouple() {
+            const input = document.getElementById("joinCodeInput");
+            const code = input ? input.value.trim() : "";
+            if (!code) return showToast("Enter your partner's 6-digit code");
+
+            const res = await fetch("/api/couple/join", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                return showToast(err.detail || "Could not link accounts");
+            }
+            showToast("Couple Mode linked!");
+            await loadCoupleStatus();
+            await loadMessages();
+        }
+
+        async function unlinkCouple() {
+            if (!confirm("Unlink Couple Mode? Both accounts keep all their own tasks.")) return;
+            await fetch("/api/couple/unlink", { method: "POST" });
+            showToast("Couple Mode unlinked");
+            await Promise.all([loadCoupleStatus(), loadTasks()]);
+        }
+
+        async function setMyVisibility(visibility) {
+            const res = await fetch("/api/couple/visibility", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ visibility })
+            });
+            if (!res.ok) return;
+            coupleState.my_visibility = visibility;
+            userSettings.couple_visibility = visibility;
+            renderCoupleHub();
+            showToast(visibility === "open" ? "Sharing titles & queue with partner" : "Minimal mode: sharing finish time & mode only");
+        }
+
+        // --- Couple Chat & Media ---
+
+        function isChatVisibleNow() {
+            return !document.hidden && coupleState.paired && (window.innerWidth >= 860 || currentView === "couple");
+        }
+
+        function resetChatDom() {
+            renderedMsgMap.clear();
+            const box = document.getElementById("chatMessages");
+            if (box) box.innerHTML = `<div class="chat-empty">No messages yet — say hi or share a photo.</div>`;
+            clearSelectedMedia();
+        }
+
+        function buildMessageElement(msg) {
+            const row = document.createElement("div");
+            row.className = `msg-row ${msg.is_mine ? "mine" : "theirs"}`;
+            row.dataset.msgId = String(msg.id);
+
+            const bubble = document.createElement("div");
+            bubble.className = "msg-bubble";
+
+            if (msg.has_media && msg.media_url) {
+                const type = msg.media_type || "";
+                if (type.startsWith("image/")) {
+                    const img = document.createElement("img");
+                    img.className = "msg-img";
+                    img.src = msg.media_url;
+                    img.alt = msg.media_name || "Photo";
+                    img.loading = "lazy";
+                    img.onclick = () => openLightbox(msg.media_url, msg.media_name);
+                    bubble.appendChild(img);
+                } else if (type.startsWith("video/")) {
+                    const vid = document.createElement("video");
+                    vid.className = "msg-video";
+                    vid.src = msg.media_url;
+                    vid.controls = true;
+                    vid.playsInline = true;
+                    bubble.appendChild(vid);
+                } else if (type.startsWith("audio/")) {
+                    const aud = document.createElement("audio");
+                    aud.className = "msg-audio";
+                    aud.src = msg.media_url;
+                    aud.controls = true;
+                    bubble.appendChild(aud);
+                } else {
+                    const link = document.createElement("a");
+                    link.className = "msg-file-link";
+                    link.href = msg.media_url;
+                    link.download = msg.media_name || "file";
+                    link.textContent = `📄 ${msg.media_name || "Attachment"}`;
+                    bubble.appendChild(link);
+                }
+            }
+
+            if (msg.text) {
+                const textDiv = document.createElement("div");
+                textDiv.innerHTML = escapeHtml(msg.text).replace(/\n/g, "<br>");
+                bubble.appendChild(textDiv);
+            }
+
+            const meta = document.createElement("div");
+            meta.className = "msg-meta";
+
+            const timeSpan = document.createElement("span");
+            timeSpan.textContent = formatMsgTime(msg.created_at);
+            meta.appendChild(timeSpan);
+
+            if (msg.is_mine) {
+                const ticks = document.createElement("span");
+                ticks.className = `msg-ticks ${msg.seen ? "seen" : ""}`;
+                ticks.textContent = msg.seen ? "✓✓" : "✓";
+                meta.appendChild(ticks);
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "msg-del";
+                delBtn.textContent = "✕";
+                delBtn.title = "Delete message";
+                delBtn.onclick = () => deleteChatMessage(msg.id);
+                meta.appendChild(delBtn);
+            }
+
+            bubble.appendChild(meta);
+            row.appendChild(bubble);
+            return row;
+        }
+
+        async function loadMessages() {
+            if (!coupleState.paired) return;
+            const markRead = isChatVisibleNow();
+            const res = await fetch(`/api/couple/messages?mark_read=${markRead ? "true" : "false"}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            updateUnreadBadge(data.unread_count || 0);
+
+            const box = document.getElementById("chatMessages");
+            const msgs = data.messages || [];
+
+            if (!msgs.length) {
+                if (renderedMsgMap.size > 0 || !box.querySelector(".chat-empty")) {
+                    renderedMsgMap.clear();
+                    box.innerHTML = `<div class="chat-empty">No messages yet — say hi or share a photo.</div>`;
+                }
+                return;
+            }
+
+            const incomingIds = new Set(msgs.map(m => m.id));
+            let deletedDetected = false;
+            for (const existingId of renderedMsgMap.keys()) {
+                if (!incomingIds.has(existingId)) {
+                    deletedDetected = true;
+                    break;
+                }
+            }
+
+            if (deletedDetected) {
+                renderedMsgMap.clear();
+                box.innerHTML = "";
+            } else {
+                const emptyEl = box.querySelector(".chat-empty");
+                if (emptyEl) emptyEl.remove();
+            }
+
+            let addedNew = false;
+            msgs.forEach(msg => {
+                const existing = renderedMsgMap.get(msg.id);
+                if (existing) {
+                    if (msg.is_mine && existing.seen !== msg.seen) {
+                        const rowEl = box.querySelector(`[data-msg-id="${msg.id}"]`);
+                        if (rowEl) {
+                            const ticksEl = rowEl.querySelector(".msg-ticks");
+                            if (ticksEl) {
+                                ticksEl.textContent = msg.seen ? "✓✓" : "✓";
+                                ticksEl.classList.toggle("seen", msg.seen);
+                            }
+                        }
+                        existing.seen = msg.seen;
+                    }
+                } else {
+                    const node = buildMessageElement(msg);
+                    box.appendChild(node);
+                    renderedMsgMap.set(msg.id, { seen: msg.seen });
+                    addedNew = true;
+                }
+            });
+
+            if (addedNew || deletedDetected) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.size > 25 * 1024 * 1024) {
+                showToast("File too large (max 25 MB)");
+                event.target.value = "";
+                return;
+            }
+
+            clearSelectedMedia();
+            selectedMediaFile = file;
+
+            const bar = document.getElementById("mediaPreviewBar");
+            const thumb = document.getElementById("mediaPreviewThumb");
+            const nameEl = document.getElementById("mediaPreviewName");
+
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+            nameEl.textContent = `${file.name} (${sizeMb} MB)`;
+
+            if (file.type.startsWith("image/")) {
+                previewObjectUrl = URL.createObjectURL(file);
+                thumb.src = previewObjectUrl;
+                thumb.style.display = "block";
+            } else {
+                thumb.style.display = "none";
+            }
+
+            bar.classList.add("show");
+            document.getElementById("chatInput").focus();
+        }
+
+        function clearSelectedMedia() {
+            selectedMediaFile = null;
+            if (previewObjectUrl) {
+                URL.revokeObjectURL(previewObjectUrl);
+                previewObjectUrl = null;
+            }
+            const fileInput = document.getElementById("chatFileInput");
+            if (fileInput) fileInput.value = "";
+            const bar = document.getElementById("mediaPreviewBar");
+            if (bar) bar.classList.remove("show");
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById("chatInput");
+            const sendBtn = document.getElementById("chatSendBtn");
+            const text = input.value.trim();
+
+            if (!selectedMediaFile && !text) return;
+            sendBtn.disabled = true;
+
+            try {
+                if (selectedMediaFile) {
+                    const params = new URLSearchParams({
+                        filename: selectedMediaFile.name || "attachment",
+                        caption: text
+                    });
+                    const res = await fetch(`/api/couple/media?${params.toString()}`, {
+                        method: "POST",
+                        headers: { "Content-Type": selectedMediaFile.type || "application/octet-stream" },
+                        body: selectedMediaFile
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        showToast(err.detail || "Upload failed");
+                        return;
+                    }
+                    clearSelectedMedia();
+                    input.value = "";
+                } else {
+                    const res = await fetch("/api/couple/messages", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        showToast(err.detail || "Could not send message");
+                        return;
+                    }
+                    input.value = "";
+                }
+                await loadMessages();
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        async function sendQuickText(text) {
+            const res = await fetch("/api/couple/messages", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text })
+            });
+            if (res.ok) await loadMessages();
+        }
+
+        async function deleteChatMessage(id) {
+            const res = await fetch(`/api/couple/messages/${id}`, { method: "DELETE" });
+            if (res.ok) {
+                await loadMessages();
+            }
+        }
+
+        // --- Voice Note Recording ---
+
+        async function startVoiceRecord() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+                return showToast("Voice notes require localhost or HTTPS — use 📎 for audio files.");
+            }
+            if (mediaRecorder && mediaRecorder.state === "recording") return;
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+                recordedChunks = [];
+                recCancelled = false;
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    clearInterval(recTimerInterval);
+                    document.getElementById("recBar").classList.remove("show");
+                    if (recCancelled || !recordedChunks.length) return;
+
+                    const finalType = mediaRecorder.mimeType || "audio/webm";
+                    const ext = finalType.includes("mp4") ? ".m4a" : finalType.includes("ogg") ? ".ogg" : ".webm";
+                    const blob = new Blob(recordedChunks, { type: finalType });
+                    const params = new URLSearchParams({ filename: `voice-note${ext}`, caption: "" });
+
+                    const res = await fetch(`/api/couple/media?${params.toString()}`, {
+                        method: "POST",
+                        headers: { "Content-Type": finalType.split(";")[0] },
+                        body: blob
+                    });
+                    if (res.ok) {
+                        await loadMessages();
+                    } else {
+                        showToast("Could not send voice note");
+                    }
+                };
+
+                mediaRecorder.start();
+                recSeconds = 0;
+                document.getElementById("recTimer").textContent = "0:00";
+                document.getElementById("recBar").classList.add("show");
+                recTimerInterval = setInterval(() => {
+                    recSeconds++;
+                    const m = Math.floor(recSeconds / 60);
+                    const s = String(recSeconds % 60).padStart(2, "0");
+                    document.getElementById("recTimer").textContent = `${m}:${s}`;
+                }, 1000);
+            } catch {
+                showToast("Microphone access denied or unavailable on HTTP");
+            }
+        }
+
+        function stopAndSendVoice() {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                recCancelled = false;
+                mediaRecorder.stop();
+            }
+        }
+
+        function cancelVoiceRecord() {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                recCancelled = true;
+                mediaRecorder.stop();
+            }
+        }
+
+        // --- Tasks & Blueprints ---
+
+        async function loadTasks() {
+            const res = await fetch("/api/tasks");
+            if (res.status === 401) return showAuthScreen();
+            allTasks = await res.json();
+            renderQueue();
+            renderDial();
+            if (coupleState.paired) renderCoupleHub();
+        }
+
+        async function loadBlueprints() {
+            const res = await fetch("/api/templates");
+            if (!res.ok) return;
+            allBlueprints = await res.json();
+            renderBlueprints();
+        }
+
+        function renderBlueprints() {
+            const container = document.getElementById("blueprintList");
+            if (!allBlueprints.length) {
+                container.innerHTML = `<div class="blueprint-empty">No saved blueprints yet. Build a queue and save it below.</div>`;
+                return;
+            }
+
+            container.innerHTML = allBlueprints.map(bp => `
+                <div class="blueprint-row">
+                    <div class="blueprint-info">
+                        <div class="blueprint-name">${escapeHtml(bp.name)}</div>
+                        <div class="blueprint-meta">${bp.task_count} blocks • ${formatHours(bp.total_mins)}</div>
+                    </div>
+                    <div class="blueprint-actions">
+                        <button class="btn-ghost btn-sm" onclick="applyBlueprint(${bp.id})">Load</button>
+                        <button class="del-btn" onclick="deleteBlueprint(${bp.id})" title="Delete blueprint">✕</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        async function saveBlueprint() {
+            const input = document.getElementById("newTemplateName");
+            const name = input.value.trim();
+            if (!name) return showToast("Enter a blueprint name first");
+
+            const res = await fetch("/api/templates", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                return showToast(err.detail || "Could not save blueprint");
+            }
+            input.value = "";
+            showToast(`Saved "${name}" blueprint`);
+            await loadBlueprints();
+        }
+
+        async function applyBlueprint(id) {
+            const res = await fetch(`/api/templates/${id}/load`, { method: "POST" });
+            if (!res.ok) return showToast("Could not load blueprint");
+            const data = await res.json();
+            activeTaskId = null;
+            stopTimer();
+            showToast(`Loaded "${data.name}" routine`);
+            await loadTasks();
+            if (window.innerWidth < 860) switchView("queue");
+        }
+
+        async function deleteBlueprint(id) {
+            await fetch(`/api/templates/${id}`, { method: "DELETE" });
+            showToast("Blueprint deleted");
+            await loadBlueprints();
+        }
+
+        function getVisibleQueue() {
+            return allTasks.filter(t => !t.completed && (!lowEnergy || t.is_essential));
+        }
+
+        function getSharedSyncBadge(task, myOffsetMins) {
+            if (!task.shared_group_id) return "";
+            let badge = `<span class="pill pill-together">♡ Together</span>`;
+            if (coupleState.paired && coupleState.partner && coupleState.partner.shared_offsets) {
+                const pOffset = coupleState.partner.shared_offsets[task.shared_group_id];
+                if (pOffset !== undefined) {
+                    const diff = pOffset - myOffsetMins;
+                    if (diff >= 5) {
+                        badge += `<span class="pill pill-sync-late">${escapeHtml(coupleState.partner.name)} ~${diff}m behind</span>`;
+                    } else if (diff <= -5) {
+                        badge += `<span class="pill pill-sync-late">You're ~${Math.abs(diff)}m behind</span>`;
+                    } else {
+                        badge += `<span class="pill pill-sync-ok">In sync</span>`;
+                    }
+                }
+            }
+            return badge;
+        }
+
+        function renderQueue() {
+            const queue = getVisibleQueue();
+            const active = queue[0];
+            const finishBar = document.getElementById("finishBar");
+            const finishTimeEl = document.getElementById("finishTime");
+            const finishSubEl = document.getElementById("finishSub");
+
+            if (!active) {
+                activeTaskId = null;
+                stopTimer();
+                document.getElementById("heroCategory").textContent = "ALL CLEAR";
+                document.getElementById("heroTitle").textContent = "You crushed your queue!";
+                document.getElementById("timerDisplay").textContent = "00:00:00";
+                document.getElementById("queueList").innerHTML = "";
+                finishBar.classList.remove("warning");
+                finishTimeEl.style.color = "var(--green)";
+                finishTimeEl.textContent = "Done";
+                finishSubEl.textContent = `Bedtime at ${formatTimeStr(userSettings.bed_time)}`;
+                return;
+            }
+
+            if (activeTaskId !== active.id) {
+                activeTaskId = active.id;
+                remainingSeconds = active.duration_mins * 60;
+                stopTimer();
+            }
+
+            const activeCatLabel = getCategoryLabel(active.category);
+            document.getElementById("heroCategory").textContent =
+                activeCatLabel + (active.is_essential ? " • ANCHOR" : "") + (active.shared_group_id ? " • ♡ TOGETHER" : "");
+            document.getElementById("heroTitle").textContent = active.title;
+            document.getElementById("timerDisplay").textContent = formatTimer(remainingSeconds);
+
+            let offsetMins = Math.ceil(remainingSeconds / 60);
+            let cursor = new Date(Date.now() + remainingSeconds * 1000);
+            const upcomingHtml = queue.slice(1).map(task => {
+                const startLabel = formatClock(cursor);
+                const sharedBadges = getSharedSyncBadge(task, offsetMins);
+                offsetMins += task.duration_mins;
+                cursor = new Date(cursor.getTime() + task.duration_mins * 60000);
+                const color = COLORS[task.category] || "#f04438";
+                const catLabel = escapeHtml(getCategoryLabel(task.category));
+                return `
+                    <div class="task-card ${task.shared_group_id ? "shared-card" : ""}">
+                        <div class="task-left">
+                            <span class="dot" style="background:${color}"></span>
+                            <div>
+                                <div class="task-title">
+                                    <span>${escapeHtml(task.title)}</span>
+                                    ${sharedBadges}
+                                </div>
+                                <div class="task-meta">${catLabel} • ${task.duration_mins}m ${task.is_essential ? "• Anchor" : ""}</div>
+                            </div>
+                        </div>
+                        <div class="task-right">
+                            <span class="time-tag">${startLabel}</span>
+                            <button class="del-btn" onclick="deleteTask(${task.id})">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("queueList").innerHTML = upcomingHtml;
+            finishTimeEl.textContent = formatClock(cursor);
+
+            const bedDate = getBedtimeDateFor(userSettings.wake_time, userSettings.bed_time);
+            const bedLabel = formatTimeStr(userSettings.bed_time);
+            if (cursor > bedDate) {
+                const overMins = Math.max(1, Math.round((cursor - bedDate) / 60000));
+                finishBar.classList.add("warning");
+                finishTimeEl.style.color = "var(--amber)";
+                finishSubEl.textContent = `⚠ +${formatHours(overMins)} past bedtime (${bedLabel})`;
+            } else {
+                const spareMins = Math.round((bedDate - cursor) / 60000);
+                finishBar.classList.remove("warning");
+                finishTimeEl.style.color = "var(--accent)";
+                finishSubEl.textContent = `${formatHours(spareMins)} before bedtime (${bedLabel})`;
+            }
+        }
+
+        function renderDial() {
+            const totals = { "Deep Work": 0, "Health": 0, "Buffer": 0, "Recharge": 0 };
+            let scheduled = 0;
+            let doneCount = 0;
+            let leftCount = 0;
+
+            allTasks.forEach(t => {
+                if (totals[t.category] !== undefined) totals[t.category] += t.duration_mins;
+                scheduled += t.duration_mins;
+                if (t.completed) doneCount++;
+                else leftCount++;
+            });
+
+            document.getElementById("statDone").textContent = doneCount;
+            document.getElementById("statLeft").textContent = leftCount;
+
+            const awakeMins = getAwakeMinutes();
+            document.getElementById("windowPill").textContent =
+                `Awake: ${formatTimeStr(userSettings.wake_time)} – ${formatTimeStr(userSettings.bed_time)} (${formatHours(awakeMins)})`;
+
+            const openEl = document.getElementById("dialOpenText");
+            const subEl = document.getElementById("dialSubText");
+
+            if (scheduled > awakeMins) {
+                openEl.textContent = `+${formatHours(scheduled - awakeMins)}`;
+                openEl.classList.add("over");
+                subEl.textContent = `Over ${formatHours(awakeMins)} limit`;
+            } else {
+                openEl.textContent = formatHours(awakeMins - scheduled);
+                openEl.classList.remove("over");
+                subEl.textContent = `Open of ${formatHours(awakeMins)} awake`;
+            }
+
+            const dialCap = Math.max(awakeMins, scheduled, 1);
+            const CIRC = 2 * Math.PI * 85;
+            let offset = 0;
+            let arcsSvg = "";
+            let legendHtml = "";
+
+            Object.entries(totals).forEach(([cat, mins]) => {
+                const color = COLORS[cat];
+                const label = escapeHtml(getCategoryLabel(cat));
+                if (mins > 0) {
+                    const segLen = (mins / dialCap) * CIRC;
+                    const visibleLen = segLen > 6 ? segLen - 4 : segLen;
+                    arcsSvg += `<circle cx="110" cy="110" r="85" fill="none" stroke="${color}" stroke-width="20" stroke-linecap="round" stroke-dasharray="${visibleLen} ${CIRC}" stroke-dashoffset="${-offset}" />`;
+                    offset += segLen;
+                }
+                legendHtml += `
+                    <div class="legend-row">
+                        <div class="legend-left"><span class="dot" style="background:${color}"></span><span>${label}</span></div>
+                        <span style="color:var(--muted)">${formatHours(mins)}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById("dialArcs").innerHTML = arcsSvg;
+            document.getElementById("dialLegend").innerHTML = legendHtml;
+        }
+
+        function toggleTimer() {
+            if (!activeTaskId) return;
+            if (timerInterval) {
+                stopTimer();
+            } else {
+                document.getElementById("startBtn").textContent = "Pause";
+                timerInterval = setInterval(() => {
+                    if (remainingSeconds > 0) {
+                        remainingSeconds--;
+                        document.getElementById("timerDisplay").textContent = formatTimer(remainingSeconds);
+                    } else {
+                        stopTimer();
+                        showToast(`Block complete! Tap Done or +${userSettings.shift_mins || 15}m Shift.`);
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            const btn = document.getElementById("startBtn");
+            if (btn) btn.textContent = "Start";
+        }
+
+        async function toggleLowEnergy() {
+            lowEnergy = !lowEnergy;
+            document.getElementById("energySwitch").classList.toggle("active", lowEnergy);
+            await fetch("/api/state/low-energy", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ low_energy: lowEnergy })
+            });
+            showToast(lowEnergy ? "Low Energy Mode: Anchors only" : "Full Queue restored");
+            renderQueue();
+            if (coupleState.paired) renderCoupleHub();
+        }
+
+        async function shiftQueue() {
+            if (!activeTaskId) return;
+            const res = await fetch(`/api/shift?low_energy=${lowEnergy}`, { method: "POST" });
+            const data = await res.json();
+            remainingSeconds += (data.added_mins || userSettings.shift_mins || 15) * 60;
+            showToast(data.message);
+            await loadTasks();
+        }
+
+        async function completeActive() {
+            if (!activeTaskId) return;
+            await fetch(`/api/tasks/${activeTaskId}/complete`, { method: "POST" });
+            activeTaskId = null;
+            showToast("Block completed!");
+            await loadTasks();
+        }
+
+        async function addTask() {
+            const title = document.getElementById("newTitle").value.trim();
+            const duration_mins = parseInt(document.getElementById("newMins").value, 10) || 30;
+            const category = document.getElementById("newCategory").value;
+            const is_essential = document.getElementById("newEssential").checked;
+            const is_shared = coupleState.paired && document.getElementById("newShared").checked;
+            if (!title) return showToast("Enter a block name first");
+
+            const res = await fetch("/api/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, category, duration_mins, is_essential, is_shared })
+            });
+            const data = await res.json();
+            document.getElementById("newTitle").value = "";
+            document.getElementById("newShared").checked = false;
+            showToast(data.synced_with_partner ? "Added to both queues (♡ Together)" : "Added to queue");
+            await loadTasks();
+        }
+
+        async function deleteTask(id) {
+            await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+            await loadTasks();
+        }
+
+        async function resetDay() {
+            await fetch("/api/reset", { method: "POST" });
+            activeTaskId = null;
+            showToast("All blocks reset");
+            await loadTasks();
+        }
+
+        function switchView(view) {
+            currentView = view;
+            document.getElementById("queueView").classList.toggle("active", view === "queue");
+            document.getElementById("dialView").classList.toggle("active", view === "dial");
+            document.getElementById("coupleView").classList.toggle("active", view === "couple");
+            document.getElementById("navQueue").classList.toggle("active", view === "queue");
+            document.getElementById("navDial").classList.toggle("active", view === "dial");
+            document.getElementById("navCouple").classList.toggle("active", view === "couple");
+
+            if (view === "couple" && coupleState.paired) {
+                loadMessages();
+            }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && currentUser) {
+                loadTasks();
+                loadSettings();
+                loadBlueprints();
+                loadCoupleStatus();
+                if (coupleState.paired) loadMessages();
+            }
+        });
+
+        initSession();
+    </script>
+</body>
+</html>
