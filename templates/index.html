@@ -41,11 +41,20 @@
             transition: background 0.3s;
         }
 
+        #cuteBgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+        }
+
         /* --- Auth Screen --- */
         .auth-overlay {
             position: fixed;
             inset: 0;
-            background: radial-gradient(circle at top, rgba(var(--accent-rgb), 0.16) 0%, var(--bg) 65%);
+            background: radial-gradient(circle at top, rgba(var(--accent-rgb), 0.16) 0%, rgba(11, 17, 26, 0.9) 65%);
             display: none;
             align-items: center;
             justify-content: center;
@@ -58,7 +67,8 @@
         .auth-card {
             width: 100%;
             max-width: 390px;
-            background: var(--surface);
+            background: rgba(19, 28, 41, 0.92);
+            backdrop-filter: blur(12px);
             border: 1px solid rgba(var(--accent-rgb), 0.35);
             border-radius: 22px;
             padding: 26px 22px;
@@ -91,6 +101,8 @@
             display: none;
             flex-direction: column;
             gap: 16px;
+            position: relative;
+            z-index: 1;
         }
 
         .app-shell.visible { display: flex; }
@@ -185,7 +197,8 @@
 
         /* Hero Focus Card */
         .hero-card {
-            background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.18), rgba(19, 28, 41, 0.96));
+            background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.2), rgba(19, 28, 41, 0.9));
+            backdrop-filter: blur(10px);
             border: 1px solid rgba(var(--accent-rgb), 0.45);
             border-radius: 20px;
             padding: 22px;
@@ -253,7 +266,8 @@
         .queue-list { display: flex; flex-direction: column; gap: 10px; }
 
         .task-card {
-            background: var(--surface);
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
             border: 1px solid var(--border);
             border-radius: 16px;
             padding: 12px 14px;
@@ -358,7 +372,8 @@
 
         /* Finish Banner */
         .finish-bar {
-            background: var(--surface);
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
             border: 1px solid var(--border);
             border-radius: 14px;
             padding: 13px 16px;
@@ -377,7 +392,8 @@
 
         /* Add Task Form */
         .add-card {
-            background: var(--surface);
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
             border: 1px solid var(--border);
             border-radius: 16px;
             padding: 14px;
@@ -414,9 +430,10 @@
             cursor: pointer;
         }
 
-        /* --- Couple Mode Card & WhatsApp-Style Chat --- */
+        /* --- Couple Mode Card & Private Chat --- */
         .couple-card {
-            background: linear-gradient(160deg, rgba(167, 139, 250, 0.11), var(--surface) 55%);
+            background: linear-gradient(160deg, rgba(167, 139, 250, 0.14), rgba(19, 28, 41, 0.88) 55%);
+            backdrop-filter: blur(10px);
             border: 1px solid rgba(167, 139, 250, 0.3);
             border-radius: 22px;
             padding: 18px;
@@ -652,46 +669,114 @@
         .lightbox img { max-width: 94vw; max-height: 78vh; border-radius: 14px; object-fit: contain; }
         .lightbox-actions { display: flex; gap: 10px; }
 
-        /* Day Dial Card */
-        .dial-card {
-            background: var(--surface);
+        /* Daily Habits & Streak Tracker Card */
+        .habit-card {
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
             border: 1px solid var(--border);
             border-radius: 22px;
-            padding: 24px 18px;
+            padding: 18px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            gap: 18px;
+            gap: 14px;
         }
 
-        .window-pill {
-            font-size: 0.76rem;
-            color: var(--muted);
+        .habit-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .habit-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .habit-ratio { font-size: 0.78rem; color: var(--accent); font-weight: 700; }
+
+        .habit-progress-track {
+            width: 100%;
+            height: 8px;
             background: var(--bg);
-            border: 1px solid var(--border);
-            padding: 5px 12px;
             border-radius: 999px;
-            cursor: pointer;
+            overflow: hidden;
+            border: 1px solid var(--border);
         }
 
-        .dial-wrap { position: relative; width: 235px; height: 235px; }
-        .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-        .dial-open { font-size: 1.75rem; font-weight: 700; }
-        .dial-open.over { color: var(--amber); }
-        .dial-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+        .habit-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--violet));
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .habit-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .habit-row {
+            background: rgba(11, 17, 26, 0.72);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s, transform 0.12s;
+        }
+        .habit-row:active { transform: scale(0.985); }
+        .habit-row.done { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.45); }
+
+        .habit-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .habit-check {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            border: 1.5px solid var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .habit-row.done .habit-check { background: var(--green); border-color: var(--green); color: #052e16; }
+
+        .habit-name { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .habit-row.done .habit-name { text-decoration: line-through; color: var(--muted); }
+
+        .habit-dots { display: flex; gap: 3px; margin-top: 3px; }
+        .habit-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--surface-light); }
+        .habit-dot.on { background: var(--green); }
+
+        .habit-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .streak-pill {
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.14);
+            color: var(--amber);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            white-space: nowrap;
+        }
+        .streak-pill.zero { background: var(--surface-light); color: var(--muted); border-color: var(--border); }
+
+        .habit-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
 
         .stats-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; text-align: center; }
         .stat-val { font-size: 1.1rem; font-weight: 700; color: var(--text); }
         .stat-key { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
 
-        .legend { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 0 6px; }
-        .legend-row { display: flex; justify-content: space-between; font-size: 0.9rem; }
-        .legend-left { display: flex; align-items: center; gap: 10px; }
+        .bg-controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
 
         /* Blueprints Card */
         .blueprint-card {
-            background: var(--surface);
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
             border: 1px solid var(--border);
             border-radius: 20px;
             padding: 18px;
@@ -868,6 +953,7 @@
     </style>
 </head>
 <body>
+    <canvas id="cuteBgCanvas"></canvas>
     <div id="toast" class="toast"></div>
 
     <!-- FULLSCREEN PHOTO LIGHTBOX -->
@@ -1155,39 +1241,57 @@
                     </div>
                 </section>
 
-                <!-- AWAKE DAY DIAL + BLUEPRINTS -->
+                <!-- DAILY HABITS & STREAKS + BLUEPRINTS -->
                 <section id="dialView" class="view">
-                    <div class="section-label">Awake Day Dial</div>
+                    <div class="section-label">Daily Habits &amp; Streaks</div>
 
-                    <div class="dial-card">
-                        <div class="window-pill" id="windowPill" onclick="openProfileModal()" title="Click to adjust Wake & Bedtime">
-                            Awake: 7:00 AM – 11:00 PM
+                    <div class="habit-card">
+                        <div class="habit-head">
+                            <div class="habit-title">🔥 Daily Habits</div>
+                            <span class="habit-ratio" id="habitProgressLabel">0 / 0 today</span>
                         </div>
 
-                        <div class="dial-wrap">
-                            <svg viewBox="0 0 220 220" width="235" height="235">
-                                <circle cx="110" cy="110" r="85" fill="none" stroke="#1c2839" stroke-width="20" />
-                                <g id="dialArcs" transform="rotate(-90 110 110)"></g>
-                            </svg>
-                            <div class="dial-center">
-                                <div class="dial-open" id="dialOpenText">--</div>
-                                <div class="dial-sub" id="dialSubText">Open today</div>
-                            </div>
+                        <div class="habit-progress-track">
+                            <div class="habit-progress-fill" id="habitProgressFill"></div>
+                        </div>
+
+                        <div class="habit-list" id="habitList"></div>
+
+                        <div class="form-row">
+                            <select id="newHabitIcon" style="width:66px;padding:9px 6px;" title="Habit icon">
+                                <option value="💧">💧</option>
+                                <option value="🏋️">🏋️</option>
+                                <option value="💻">💻</option>
+                                <option value="📚">📚</option>
+                                <option value="🌙">🌙</option>
+                                <option value="🧘">🧘</option>
+                                <option value="🥗">🥗</option>
+                                <option value="✨">✨</option>
+                            </select>
+                            <input id="newHabitTitle" class="grow" type="text" placeholder="Add daily habit (e.g., 3L Water)" maxlength="40" onkeydown="if(event.key==='Enter') addHabit()">
+                            <button class="btn-primary btn-sm" style="flex:0;white-space:nowrap;" onclick="addHabit()">+ Add</button>
                         </div>
 
                         <div class="stats-row">
                             <div class="stat-box">
                                 <div class="stat-val" id="statDone">0</div>
-                                <div class="stat-key">Completed</div>
+                                <div class="stat-key">Blocks Done</div>
                             </div>
                             <div class="stat-box">
                                 <div class="stat-val" id="statLeft">0</div>
-                                <div class="stat-key">Remaining</div>
+                                <div class="stat-key">Blocks Left</div>
                             </div>
                         </div>
 
-                        <div class="legend" id="dialLegend"></div>
-                        <button class="btn-ghost" style="width: 100%;" onclick="resetDay()">Reset Completed Blocks</button>
+                        <button class="btn-ghost btn-sm" style="width:100%;" onclick="resetDay()">Reset Completed Blocks</button>
+
+                        <div class="bg-controls-bar">
+                            <span id="bgPackLabel">✨ All 56 Cuties</span>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn-ghost btn-sm" onclick="cycleBgPack()">Vibe</button>
+                                <button type="button" class="btn-ghost btn-sm" id="bgModeBtn" onclick="cycleBgMode()">On</button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="blueprint-card">
@@ -1210,13 +1314,14 @@
 
     <nav id="bottomNav" class="bottom-nav">
         <button class="nav-btn active" id="navQueue" onclick="switchView('queue')">Now Queue</button>
-        <button class="nav-btn" id="navDial" onclick="switchView('dial')">Day Dial</button>
+        <button class="nav-btn" id="navDial" onclick="switchView('dial')">🔥 Habits</button>
         <button class="nav-btn" id="navCouple" onclick="switchView('couple')">
             ♡ Couple
             <span class="nav-badge" id="coupleNavBadge"></span>
         </button>
     </nav>
 
+    <script src="/cute-bg.js"></script>
     <script>
         const COLORS = {
             "Deep Work": "#f04438",
@@ -1230,6 +1335,14 @@
             brown:    { hex: "#b07850", rgb: "176, 120, 80",  ink: "#160d06" },
             burgundy: { hex: "#b02850", rgb: "176, 40, 80",   ink: "#ffffff" },
             violet:   { hex: "#a78bfa", rgb: "167, 139, 250", ink: "#120924" }
+        };
+
+        const PACK_NAMES = {
+            all: "✨ All 56 Cuties",
+            critters: "🐾 Cozy Critters",
+            cafe: "🧋 Cafe & Sweets",
+            space: "🌙 Dreamy Space",
+            nature: "🌸 Nature & Magic"
         };
 
         const GREETINGS = [
@@ -1246,6 +1359,7 @@
         let currentView = "queue";
         let allTasks = [];
         let allBlueprints = [];
+        let allHabits = [];
         let coupleState = { paired: false, my_visibility: "minimal", invite_code: null, unread_count: 0 };
         let lastUnpairedRenderKey = "";
         let renderedMsgMap = new Map();
@@ -1321,6 +1435,14 @@
             const d = new Date(isoStr);
             if (Number.isNaN(d.getTime())) return "";
             return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        }
+
+        function localTodayISO() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
         }
 
         function isEditingNotesOrDragging() {
@@ -1402,6 +1524,7 @@
             closeProfileModal();
             currentUser = null;
             allTasks = [];
+            allHabits = [];
             activeTaskId = null;
             openNoteIds.clear();
             heroNotesOpen = false;
@@ -1421,7 +1544,8 @@
             document.getElementById("energySwitch").classList.toggle("active", lowEnergy);
             showAppScreen();
 
-            await Promise.all([loadSettings(), loadTasks(), loadBlueprints(), loadCoupleStatus()]);
+            await Promise.all([loadSettings(), loadTasks(), loadBlueprints(), loadCoupleStatus(), loadHabits()]);
+            syncBgLabels();
             if (coupleState.paired) {
                 await loadMessages();
             }
@@ -1521,14 +1645,6 @@
             const d = new Date();
             d.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
             return formatClock(d);
-        }
-
-        function getAwakeMinutes() {
-            const wakeM = parseTimeToMins(userSettings.wake_time, 7 * 60);
-            const bedM = parseTimeToMins(userSettings.bed_time, 23 * 60);
-            let diff = bedM - wakeM;
-            if (diff <= 0) diff += 1440;
-            return diff;
         }
 
         function getBedtimeDateFor(wakeStr, bedStr) {
@@ -2216,7 +2332,6 @@
             await reorderVisibleQueue(sourceId, activeTaskId, true);
         }
 
-        // Touch drag on mobile drag handles
         function handleTouchStart(event, taskId) {
             touchDragTaskId = taskId;
             touchHoverTaskId = null;
@@ -2299,7 +2414,6 @@
         }
 
         async function persistQueueOrder(orderedIds, toastMsg) {
-            // Apply optimistic local ordering right away
             const slotPositions = orderedIds
                 .map(id => {
                     const t = allTasks.find(x => x.id === id);
@@ -2412,6 +2526,129 @@
             openNoteIds.delete(taskId);
             renderQueue();
             showToast("Block note saved");
+        }
+
+        // --- Daily Habits & Cute Background Controls ---
+
+        function renderDial() {
+            let doneCount = 0;
+            let leftCount = 0;
+            allTasks.forEach(t => { if (t.completed) doneCount++; else leftCount++; });
+            const doneEl = document.getElementById("statDone");
+            const leftEl = document.getElementById("statLeft");
+            if (doneEl) doneEl.textContent = doneCount;
+            if (leftEl) leftEl.textContent = leftCount;
+        }
+
+        async function loadHabits() {
+            const res = await fetch(`/api/habits?today=${localTodayISO()}`);
+            if (!res.ok) return;
+            allHabits = await res.json();
+            renderHabits();
+        }
+
+        function renderHabits() {
+            const list = document.getElementById("habitList");
+            const label = document.getElementById("habitProgressLabel");
+            const fill = document.getElementById("habitProgressFill");
+            if (!list) return;
+
+            const doneCount = allHabits.filter(h => h.done_today).length;
+            const total = allHabits.length;
+            label.textContent = `${doneCount} / ${total} today`;
+            fill.style.width = total ? `${Math.round((doneCount / total) * 100)}%` : "0%";
+
+            if (!total) {
+                list.innerHTML = `
+                    <div class="blueprint-empty" style="padding:6px 0;">Quick-add a starter habit:</div>
+                    <div class="habit-suggestions">
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('💧','3L Water')">+ 💧 3L Water</button>
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('🏋️','Workout')">+ 🏋️ Workout</button>
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('💻','Daily Coding')">+ 💻 Daily Coding</button>
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('🌙','Sleep by 11 PM')">+ 🌙 Sleep by 11 PM</button>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = allHabits.map(h => `
+                <div class="habit-row ${h.done_today ? "done" : ""}" onclick="toggleHabit(${h.id}, event)">
+                    <div class="habit-left">
+                        <div class="habit-check">${h.done_today ? "✓" : ""}</div>
+                        <div style="min-width:0;">
+                            <div class="habit-name">${escapeHtml(h.icon)} ${escapeHtml(h.title)}</div>
+                            <div class="habit-dots" title="Last 7 days">
+                                ${(h.last_7 || []).map(on => `<span class="habit-dot ${on ? "on" : ""}"></span>`).join("")}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="habit-right">
+                        <span class="streak-pill ${h.streak ? "" : "zero"}">🔥 ${h.streak}d</span>
+                        <button type="button" class="del-btn" onclick="event.stopPropagation(); deleteHabit(${h.id})" title="Delete habit">✕</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        async function addHabit() {
+            const titleInput = document.getElementById("newHabitTitle");
+            const icon = document.getElementById("newHabitIcon").value;
+            const title = titleInput.value.trim();
+            if (!title) return showToast("Enter a habit name first");
+            titleInput.value = "";
+            await quickAddHabit(icon, title);
+        }
+
+        async function quickAddHabit(icon, title) {
+            const res = await fetch("/api/habits", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ icon, title })
+            });
+            if (!res.ok) return showToast("Could not add habit");
+            await loadHabits();
+        }
+
+        async function toggleHabit(id, ev) {
+            const res = await fetch(`/api/habits/${id}/toggle`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ log_date: localTodayISO() })
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.done_today && window.CuteBg && ev) {
+                window.CuteBg.burst(ev.clientX, ev.clientY);
+            }
+            await loadHabits();
+        }
+
+        async function deleteHabit(id) {
+            await fetch(`/api/habits/${id}`, { method: "DELETE" });
+            await loadHabits();
+        }
+
+        function syncBgLabels() {
+            if (!window.CuteBg) return;
+            const st = window.CuteBg.getState();
+            const packEl = document.getElementById("bgPackLabel");
+            const modeBtn = document.getElementById("bgModeBtn");
+            if (packEl) packEl.textContent = PACK_NAMES[st.pack] || "✨ All 56 Cuties";
+            if (modeBtn) modeBtn.textContent = st.mode === "on" ? "On" : st.mode === "subtle" ? "Subtle" : "Off";
+        }
+
+        function cycleBgPack() {
+            if (!window.CuteBg) return;
+            const next = window.CuteBg.cyclePack();
+            syncBgLabels();
+            showToast(`Background: ${PACK_NAMES[next]}`);
+        }
+
+        function cycleBgMode() {
+            if (!window.CuteBg) return;
+            const next = window.CuteBg.cycleMode();
+            syncBgLabels();
+            showToast(`Animations: ${next}`);
         }
 
         // --- Tasks & Blueprints ---
@@ -2653,66 +2890,6 @@
             }
         }
 
-        function renderDial() {
-            const totals = { "Deep Work": 0, "Health": 0, "Buffer": 0, "Recharge": 0 };
-            let scheduled = 0;
-            let doneCount = 0;
-            let leftCount = 0;
-
-            allTasks.forEach(t => {
-                if (totals[t.category] !== undefined) totals[t.category] += t.duration_mins;
-                scheduled += t.duration_mins;
-                if (t.completed) doneCount++;
-                else leftCount++;
-            });
-
-            document.getElementById("statDone").textContent = doneCount;
-            document.getElementById("statLeft").textContent = leftCount;
-
-            const awakeMins = getAwakeMinutes();
-            document.getElementById("windowPill").textContent =
-                `Awake: ${formatTimeStr(userSettings.wake_time)} – ${formatTimeStr(userSettings.bed_time)} (${formatHours(awakeMins)})`;
-
-            const openEl = document.getElementById("dialOpenText");
-            const subEl = document.getElementById("dialSubText");
-
-            if (scheduled > awakeMins) {
-                openEl.textContent = `+${formatHours(scheduled - awakeMins)}`;
-                openEl.classList.add("over");
-                subEl.textContent = `Over ${formatHours(awakeMins)} limit`;
-            } else {
-                openEl.textContent = formatHours(awakeMins - scheduled);
-                openEl.classList.remove("over");
-                subEl.textContent = `Open of ${formatHours(awakeMins)} awake`;
-            }
-
-            const dialCap = Math.max(awakeMins, scheduled, 1);
-            const CIRC = 2 * Math.PI * 85;
-            let offset = 0;
-            let arcsSvg = "";
-            let legendHtml = "";
-
-            Object.entries(totals).forEach(([cat, mins]) => {
-                const color = COLORS[cat];
-                const label = escapeHtml(getCategoryLabel(cat));
-                if (mins > 0) {
-                    const segLen = (mins / dialCap) * CIRC;
-                    const visibleLen = segLen > 6 ? segLen - 4 : segLen;
-                    arcsSvg += `<circle cx="110" cy="110" r="85" fill="none" stroke="${color}" stroke-width="20" stroke-linecap="round" stroke-dasharray="${visibleLen} ${CIRC}" stroke-dashoffset="${-offset}" />`;
-                    offset += segLen;
-                }
-                legendHtml += `
-                    <div class="legend-row">
-                        <div class="legend-left"><span class="dot" style="background:${color}"></span><span>${label}</span></div>
-                        <span style="color:var(--muted)">${formatHours(mins)}</span>
-                    </div>
-                `;
-            });
-
-            document.getElementById("dialArcs").innerHTML = arcsSvg;
-            document.getElementById("dialLegend").innerHTML = legendHtml;
-        }
-
         function toggleTimer() {
             if (!activeTaskId) return;
             if (timerInterval) {
@@ -2824,6 +3001,7 @@
                 loadSettings();
                 loadBlueprints();
                 loadCoupleStatus();
+                loadHabits();
                 if (coupleState.paired) loadMessages();
             }
         });
