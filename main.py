@@ -293,6 +293,25 @@ def init_db():
             UNIQUE(habit_id, log_date)
         )
     """)
+    conn.execute(f"""
+            CREATE TABLE IF NOT EXISTS user_habits (
+                id {pk},
+                user_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                icon TEXT NOT NULL DEFAULT '✨',
+                created_at TEXT NOT NULL
+            )
+        """)
+
+    conn.execute(f"""
+            CREATE TABLE IF NOT EXISTS habit_logs (
+                id {pk},
+                habit_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                log_date TEXT NOT NULL,
+                UNIQUE(habit_id, log_date)
+            )
+        """)
 
     # Safe migrations for existing Neon Postgres and SQLite databases
     if IS_POSTGRES:
@@ -1435,4 +1454,121 @@ def delete_couple_message(message_id: int, user=Depends(get_current_user)):
                 file_path.unlink()
             except OSError:
                 pass
+    return {"status": "deleted"}
+
+# --- Cute Background Engine Script ---
+
+@app.get("/cute-bg.js")
+def cute_bg_script():
+    return FileResponse("cute_bg.js", media_type="application/javascript")
+
+
+# --- Daily Habits & Streaks API ---
+
+def parse_iso_date(date_str: str) -> date:
+    try:
+        return date.fromisoformat(date_str.strip())
+    except ValueError:
+        return datetime.now(timezone.utc).date()
+
+
+@app.get("/api/habits")
+def get_habits(today: str = "", user=Depends(get_current_user)):
+    ref_day = parse_iso_date(today) if today else datetime.now(timezone.utc).date()
+    today_str = ref_day.isoformat()
+    last_7_dates = [(ref_day - timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
+
+    conn = get_db()
+    habits = conn.execute(
+        "SELECT id, title, icon FROM user_habits WHERE user_id = ? ORDER BY id ASC",
+        (user["id"],),
+    ).fetchall()
+    logs = conn.execute(
+        "SELECT habit_id, log_date FROM habit_logs WHERE user_id = ?",
+        (user["id"],),
+    ).fetchall()
+    conn.close()
+
+    dates_by_habit: dict[int, set[str]] = {}
+    for row in logs:
+        dates_by_habit.setdefault(row["habit_id"], set()).add(row["log_date"])
+
+    result = []
+    for h in habits:
+        h_dates = dates_by_habit.get(h["id"], set())
+        done_today = today_str in h_dates
+
+        streak = 0
+        cursor = ref_day if done_today else (ref_day - timedelta(days=1))
+        while cursor.isoformat() in h_dates:
+            streak += 1
+            cursor -= timedelta(days=1)
+
+        result.append({
+            "id": h["id"],
+            "title": h["title"],
+            "icon": h["icon"] or "✨",
+            "done_today": done_today,
+            "streak": streak,
+            "last_7": [d in h_dates for d in last_7_dates],
+        })
+    return result
+
+
+@app.post("/api/habits")
+def add_habit(data: HabitCreate, user=Depends(get_current_user)):
+    title = data.title.strip()[:40]
+    icon = (data.icon.strip() or "✨")[:4]
+    if not title:
+        raise HTTPException(status_code=400, detail="Enter a habit name")
+
+    conn = get_db()
+    row = conn.execute(
+        "INSERT INTO user_habits (user_id, title, icon, created_at) VALUES (?, ?, ?, ?) RETURNING id",
+        (user["id"], title, icon, utc_now_iso()),
+    ).fetchone()
+    conn.commit()
+    conn.close()
+    return {"id": row["id"], "title": title, "icon": icon}
+
+
+@app.post("/api/habits/{habit_id}/toggle")
+def toggle_habit(habit_id: int, data: HabitToggle, user=Depends(get_current_user)):
+    day_str = parse_iso_date(data.log_date).isoformat()
+    conn = get_db()
+    owned = conn.execute(
+        "SELECT id FROM user_habits WHERE id = ? AND user_id = ?",
+        (habit_id, user["id"]),
+    ).fetchone()
+    if not owned:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Habit not found")
+
+    existing = conn.execute(
+        "SELECT id FROM habit_logs WHERE habit_id = ? AND user_id = ? AND log_date = ?",
+        (habit_id, user["id"], day_str),
+    ).fetchone()
+
+    if existing:
+        conn.execute("DELETE FROM habit_logs WHERE id = ?", (existing["id"],))
+        done = False
+    else:
+        conn.execute(
+            "INSERT INTO habit_logs (habit_id, user_id, log_date) VALUES (?, ?, ?) ON CONFLICT (habit_id, log_date) DO NOTHING",
+            (habit_id, user["id"], day_str),
+        )
+        done = True
+
+    conn.commit()
+    conn.close()
+    return {"done_today": done}
+
+
+@app.delete("/api/habits/{habit_id}")
+def delete_habit(habit_id: int, user=Depends(get_current_user)):
+    conn = get_db()
+    conn.execute("DELETE FROM habit_logs WHERE habit_id = ? AND user_id = ?", (habit_id, user["id"]))
+    conn.execute("DELETE FROM user_habits WHERE id = ? AND user_id = ?", (habit_id, user["id"]))
+    conn.commit()
+    conn.close()
     return {"status": "deleted"}
