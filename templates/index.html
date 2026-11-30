@@ -1,805 +1,3016 @@
-/* DayDial Cute Background Engine — 56 Retina Vector Animations */
-(() => {
-  const canvas = document.getElementById("cuteBgCanvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-
-  const PACKS = {
-    all: null,
-    critters: [
-      "cat", "persian", "bunny", "bear", "panda", "frog", "shiba", "duck",
-      "penguin", "hamster", "whale", "jellyfish", "octopus", "axolotl",
-      "butterfly", "bee", "chick", "owl", "fox", "seal"
-    ],
-    cafe: [
-      "boba", "mochi", "donut", "cupcake", "coffee", "ramen",
-      "strawberry", "peach", "croissant", "icecream"
-    ],
-    space: [
-      "cloud", "moon", "star", "shootingStar", "planet", "ufo",
-      "rocket", "rainbow", "ghost", "lantern"
-    ],
-    nature: [
-      "sakura", "mushroom", "sprout", "sunflower", "cactus", "clover",
-      "snowflake", "raindrop", "umbrella", "heart", "paperPlane",
-      "crane", "paperBoat", "balloon", "musicNote", "crown"
-    ]
-  };
-
-  let W = 0, H = 0, DPR = 1;
-  let mode = localStorage.getItem("dd_bg_mode") || "on";
-  let pack = localStorage.getItem("dd_bg_pack") || "all";
-  let entities = [];
-  let stars = [];
-  let bursts = [];
-  let lastTs = 0;
-
-  const rrect = (c, x, y, w, h, r) => {
-    const rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
-    c.beginPath();
-    c.moveTo(x + rad, y);
-    c.arcTo(x + w, y, x + w, y + h, rad);
-    c.arcTo(x + w, y + h, x, y + h, rad);
-    c.arcTo(x, y + h, x, y, rad);
-    c.arcTo(x, y, x + w, y, rad);
-    c.closePath();
-  };
-
-  const glow = (c, x, y, r, color) => {
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(x, y, r, 0, Math.PI * 2);
-    c.fill();
-  };
-
-  const face = (c, x, y, s, expr = "happy", t = 0) => {
-    const blink = Math.sin(t * 2.1 + x * 0.1) > 0.96;
-    c.save();
-    c.translate(x, y);
-    c.fillStyle = "rgba(255, 130, 165, 0.55)";
-    c.beginPath(); c.ellipse(-s * 0.52, s * 0.14, s * 0.22, s * 0.12, 0, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.ellipse(s * 0.52, s * 0.14, s * 0.22, s * 0.12, 0, 0, Math.PI * 2); c.fill();
-
-    c.fillStyle = "#1f2436";
-    c.strokeStyle = "#1f2436";
-    c.lineWidth = Math.max(1.2, s * 0.12);
-    c.lineCap = "round";
-
-    if (expr === "sleepy" || blink) {
-      c.beginPath(); c.arc(-s * 0.34, -s * 0.04, s * 0.13, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
-      c.beginPath(); c.arc(s * 0.34, -s * 0.04, s * 0.13, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
-    } else if (expr === "wink") {
-      c.beginPath(); c.arc(-s * 0.34, -s * 0.05, s * 0.12, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff";
-      c.beginPath(); c.arc(-s * 0.38, -s * 0.09, s * 0.045, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(s * 0.34, -s * 0.02, s * 0.13, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke();
-    } else {
-      c.beginPath(); c.arc(-s * 0.34, -s * 0.05, s * 0.12, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(s * 0.34, -s * 0.05, s * 0.12, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff";
-      c.beginPath(); c.arc(-s * 0.38, -s * 0.09, s * 0.045, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(s * 0.30, -s * 0.09, s * 0.045, 0, Math.PI * 2); c.fill();
-    }
-
-    c.beginPath();
-    if (expr === "cat") {
-      c.arc(-s * 0.1, s * 0.1, s * 0.1, 0, Math.PI);
-      c.arc(s * 0.1, s * 0.1, s * 0.1, 0, Math.PI);
-    } else if (expr === "o") {
-      c.arc(0, s * 0.16, s * 0.08, 0, Math.PI * 2);
-    } else {
-      c.arc(0, s * 0.08, s * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
-    }
-    c.stroke();
-    c.restore();
-  };
-
-  const SPRITES = {
-    cat(c, t) {
-      glow(c, 0, 0, 26, "rgba(255,190,140,0.22)");
-      c.fillStyle = "#ffbe88";
-      c.beginPath(); c.moveTo(-14, -6); c.lineTo(-16, -21); c.lineTo(-3, -14); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(14, -6); c.lineTo(16, -21); c.lineTo(3, -14); c.closePath(); c.fill();
-      c.fillStyle = "#ff9ebb";
-      c.beginPath(); c.moveTo(-12, -9); c.lineTo(-13, -17); c.lineTo(-6, -13); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(12, -9); c.lineTo(13, -17); c.lineTo(6, -13); c.closePath(); c.fill();
-      c.fillStyle = "#ffbe88";
-      c.beginPath(); c.ellipse(0, 0, 17, 14, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#e58c50";
-      rrect(c, -2, -13, 4, 5, 2); c.fill();
-      face(c, 0, 2, 13, "cat", t);
-    },
-    persian(c, t) {
-      glow(c, 0, 0, 28, "rgba(255,245,250,0.24)");
-      c.fillStyle = "#fff7fb";
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        c.beginPath(); c.arc(Math.cos(a) * 12, Math.sin(a) * 10, 7, 0, Math.PI * 2); c.fill();
-      }
-      c.beginPath(); c.moveTo(-13, -6); c.lineTo(-15, -20); c.lineTo(-4, -13); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(13, -6); c.lineTo(15, -20); c.lineTo(4, -13); c.closePath(); c.fill();
-      c.beginPath(); c.ellipse(0, 0, 16, 13, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#f472b6"; rrect(c, -10, 11, 20, 4, 2); c.fill();
-      c.fillStyle = "#fbbf24"; c.beginPath(); c.arc(0, 15, 3.2, 0, Math.PI * 2); c.fill();
-      face(c, 0, 1, 13, "cat", t);
-    },
-    bunny(c, t) {
-      glow(c, 0, 0, 26, "rgba(255,220,235,0.22)");
-      const w = Math.sin(t * 3) * 0.1;
-      c.fillStyle = "#fff1f5";
-      c.save(); c.translate(-7, -12); c.rotate(-0.15 + w); c.beginPath(); c.ellipse(0, -8, 4.5, 11, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fda4af"; c.beginPath(); c.ellipse(0, -8, 2.2, 7.5, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      c.save(); c.translate(7, -12); c.rotate(0.15 - w); c.fillStyle = "#fff1f5"; c.beginPath(); c.ellipse(0, -8, 4.5, 11, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fda4af"; c.beginPath(); c.ellipse(0, -8, 2.2, 7.5, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      c.fillStyle = "#fff1f5"; c.beginPath(); c.ellipse(0, 2, 16, 13, 0, 0, Math.PI * 2); c.fill();
-      face(c, 0, 3, 12, "happy", t);
-    },
-    bear(c, t) {
-      glow(c, 0, 0, 26, "rgba(196,144,104,0.22)");
-      c.fillStyle = "#c48b60";
-      c.beginPath(); c.arc(-13, -11, 6, 0, Math.PI * 2); c.arc(13, -11, 6, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#e8c4a2";
-      c.beginPath(); c.arc(-13, -11, 3, 0, Math.PI * 2); c.arc(13, -11, 3, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#c48b60"; c.beginPath(); c.ellipse(0, 1, 16, 14, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#f2d6ba"; c.beginPath(); c.ellipse(0, 5, 6.5, 4.8, 0, 0, Math.PI * 2); c.fill();
-      face(c, 0, 2, 13, "happy", t);
-    },
-    panda(c, t) {
-      glow(c, 0, 0, 26, "rgba(220,235,255,0.2)");
-      c.fillStyle = "#2b2f3e";
-      c.beginPath(); c.arc(-13, -11, 6, 0, Math.PI * 2); c.arc(13, -11, 6, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#f8fafc"; c.beginPath(); c.ellipse(0, 1, 16, 14, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#2b2f3e";
-      c.beginPath(); c.ellipse(-5.5, 0, 4.2, 3.3, -0.3, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.ellipse(5.5, 0, 4.2, 3.3, 0.3, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff";
-      c.beginPath(); c.arc(-5, -0.5, 1.3, 0, Math.PI * 2); c.arc(5, -0.5, 1.3, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "rgba(255,130,165,0.55)";
-      c.beginPath(); c.ellipse(-9, 5, 3, 1.8, 0, 0, Math.PI * 2); c.ellipse(9, 5, 3, 1.8, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#2b2f3e"; c.beginPath(); c.ellipse(0, 3.5, 2.2, 1.4, 0, 0, Math.PI * 2); c.fill();
-    },
-    frog(c, t) {
-      glow(c, 0, 0, 26, "rgba(110,231,183,0.22)");
-      c.fillStyle = "#6ee7b7";
-      c.beginPath(); c.arc(-9, -11, 6.5, 0, Math.PI * 2); c.arc(9, -11, 6.5, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.ellipse(0, 2, 17, 13, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#d1fae5"; c.beginPath(); c.ellipse(0, 7, 11, 6, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#1f2436"; c.beginPath(); c.arc(-9, -11, 2.4, 0, Math.PI * 2); c.arc(9, -11, 2.4, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff"; c.beginPath(); c.arc(-9.8, -11.8, 0.9, 0, Math.PI * 2); c.arc(8.2, -11.8, 0.9, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "rgba(255,130,165,0.55)"; c.beginPath(); c.ellipse(-10, 2, 3.2, 1.8, 0, 0, Math.PI * 2); c.ellipse(10, 2, 3.2, 1.8, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = "#1f2436"; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 1, 4, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke();
-    },
-    shiba(c, t) {
-      glow(c, 0, 0, 26, "rgba(251,191,36,0.22)");
-      c.fillStyle = "#f59e0b";
-      c.beginPath(); c.moveTo(-14, -4); c.lineTo(-15, -19); c.lineTo(-4, -12); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(14, -4); c.lineTo(15, -19); c.lineTo(4, -12); c.closePath(); c.fill();
-      c.beginPath(); c.ellipse(0, 1, 17, 14, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fffbeb";
-      c.beginPath(); c.ellipse(0, 6, 13, 8.5, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(-5, -5, 2.2, 0, Math.PI * 2); c.arc(5, -5, 2.2, 0, Math.PI * 2); c.fill();
-      face(c, 0, 2, 13, "cat", t);
-    },
-    duck(c, t) {
-      glow(c, 0, 0, 24, "rgba(253,224,71,0.24)");
-      c.fillStyle = "#fde047";
-      c.beginPath(); c.ellipse(0, 3, 16, 13, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(0, -11, 3.5, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fb923c"; c.beginPath(); c.ellipse(0, 5, 5.5, 3, 0, 0, Math.PI * 2); c.fill();
-      face(c, 0, 1, 12, "happy", t);
-    },
-    penguin(c, t) {
-      glow(c, 0, 0, 26, "rgba(147,197,253,0.22)");
-      c.fillStyle = "#475569"; c.beginPath(); c.ellipse(0, 2, 15, 16, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#f8fafc"; c.beginPath(); c.ellipse(0, 5, 11, 11.5, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fbbf24"; c.beginPath(); c.moveTo(-4, 2); c.lineTo(4, 2); c.lineTo(0, 6); c.closePath(); c.fill();
-      face(c, 0, 1, 12, "wink", t);
-    },
-    hamster(c, t) {
-      glow(c, 0, 0, 26, "rgba(253,186,116,0.24)");
-      c.fillStyle = "#fdba74";
-      c.beginPath(); c.arc(-13, -10, 5, 0, Math.PI * 2); c.arc(13, -10, 5, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.ellipse(0, 2, 18, 14, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff7ed"; c.beginPath(); c.ellipse(0, 7, 13, 8, 0, 0, Math.PI * 2); c.fill();
-      face(c, 0, 2, 14, "cat", t);
-    },
-    whale(c, t) {
-      glow(c, 0, 0, 28, "rgba(96,165,250,0.24)");
-      c.fillStyle = "#60a5fa";
-      c.beginPath(); c.ellipse(-2, 3, 17, 12, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.moveTo(13, 2); c.quadraticCurveTo(22, -7, 20, -11); c.quadraticCurveTo(16, -4, 14, 6); c.fill();
-      c.fillStyle = "#dbeafe"; c.beginPath(); c.ellipse(-4, 9, 11, 4.5, 0, 0, Math.PI * 2); c.fill();
-      const sp = Math.abs(Math.sin(t * 2.5)) * 4;
-      c.strokeStyle = "#93c5fd"; c.lineWidth = 1.8;
-      c.beginPath(); c.moveTo(-4, -9); c.quadraticCurveTo(-8, -16 - sp, -12, -13); c.moveTo(-4, -9); c.quadraticCurveTo(0, -16 - sp, 4, -13); c.stroke();
-      face(c, -6, 3, 10, "happy", t);
-    },
-    jellyfish(c, t) {
-      glow(c, 0, 0, 28, "rgba(192,132,252,0.26)");
-      c.strokeStyle = "rgba(216,180,254,0.85)"; c.lineWidth = 2; c.lineCap = "round";
-      for (let i = -2; i <= 2; i++) {
-        c.beginPath(); c.moveTo(i * 4.5, 3);
-        c.quadraticCurveTo(i * 4.5 + Math.sin(t * 4 + i) * 4, 12, i * 4.5, 19); c.stroke();
-      }
-      c.fillStyle = "#c084fc";
-      c.beginPath(); c.arc(0, 3, 14, Math.PI, 0); c.closePath(); c.fill();
-      face(c, 0, -2, 10, "happy", t);
-    },
-    octopus(c, t) {
-      glow(c, 0, 0, 26, "rgba(251,113,133,0.24)");
-      c.fillStyle = "#fb7185";
-      for (let i = -2; i <= 2; i++) {
-        c.beginPath(); c.ellipse(i * 5.5, 10 + Math.sin(t * 4 + i) * 2, 3.5, 7, i * 0.15, 0, Math.PI * 2); c.fill();
-      }
-      c.beginPath(); c.arc(0, -1, 14, 0, Math.PI * 2); c.fill();
-      face(c, 0, 0, 12, "o", t);
-    },
-    axolotl(c, t) {
-      glow(c, 0, 0, 26, "rgba(249,168,212,0.25)");
-      c.strokeStyle = "#f472b6"; c.lineWidth = 3; c.lineCap = "round";
-      for (let s of [-1, 1]) {
-        for (let a of [-0.4, 0, 0.4]) {
-          c.beginPath(); c.moveTo(s * 14, 0); c.lineTo(s * 22, a * 16); c.stroke();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b111a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DayDial">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.svg">
+    <title>DayDial — Adaptive Queue</title>
+    <style>
+        :root {
+            --bg: #0b111a;
+            --surface: #131c29;
+            --surface-light: #1c2839;
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #eef4ff;
+            --muted: #8a9bb5;
+            --accent: #f04438;
+            --accent-rgb: 240, 68, 56;
+            --accent-ink: #ffffff;
+            --green: #34d399;
+            --amber: #fbbf24;
+            --danger: #f87171;
+            --violet: #a78bfa;
         }
-      }
-      c.fillStyle = "#fbcfe8"; c.beginPath(); c.ellipse(0, 1, 16, 12.5, 0, 0, Math.PI * 2); c.fill();
-      face(c, 0, 2, 12, "happy", t);
-    },
-    butterfly(c, t) {
-      glow(c, 0, 0, 24, "rgba(167,139,250,0.24)");
-      const flap = 0.55 + Math.abs(Math.cos(t * 7)) * 0.45;
-      c.save(); c.scale(flap, 1);
-      c.fillStyle = "#a78bfa";
-      c.beginPath(); c.ellipse(-10, -5, 11, 8, -0.35, 0, Math.PI * 2); c.ellipse(10, -5, 11, 8, 0.35, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#f472b6";
-      c.beginPath(); c.ellipse(-8, 7, 8, 6.5, 0.3, 0, Math.PI * 2); c.ellipse(8, 7, 8, 6.5, -0.3, 0, Math.PI * 2); c.fill();
-      c.restore();
-      c.fillStyle = "#312e81"; rrect(c, -2, -10, 4, 20, 2); c.fill();
-    },
-    bee(c, t) {
-      glow(c, 0, 0, 24, "rgba(250,204,21,0.24)");
-      const w = Math.sin(t * 18) * 2;
-      c.fillStyle = "rgba(224,242,254,0.85)";
-      c.beginPath(); c.ellipse(-4, -12 + w, 6, 8, -0.3, 0, Math.PI * 2); c.ellipse(4, -12 - w, 6, 8, 0.3, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#facc15"; c.beginPath(); c.ellipse(0, 1, 15, 11, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#1e293b"; rrect(c, -3, -9, 3.5, 20, 1.5); c.fill(); rrect(c, 4, -8, 3.5, 18, 1.5); c.fill();
-      face(c, -7, 1, 8, "happy", t);
-    },
-    chick(c, t) {
-      glow(c, 0, 0, 24, "rgba(254,240,138,0.24)");
-      c.fillStyle = "#fef08a"; c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#f8fafc";
-      c.beginPath(); c.moveTo(-14, 3); c.lineTo(-9, 8); c.lineTo(-4, 3); c.lineTo(0, 8); c.lineTo(5, 3); c.lineTo(10, 8); c.lineTo(14, 3);
-      c.arc(0, 3, 14, 0, Math.PI); c.closePath(); c.fill();
-      c.fillStyle = "#fb923c"; c.beginPath(); c.moveTo(-3, -1); c.lineTo(3, -1); c.lineTo(0, 3); c.closePath(); c.fill();
-      face(c, 0, -3, 11, "happy", t);
-    },
-    owl(c, t) {
-      glow(c, 0, 0, 26, "rgba(180,130,220,0.22)");
-      c.fillStyle = "#a78bfa"; c.beginPath(); c.ellipse(0, 2, 15, 16, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.moveTo(-13, -8); c.lineTo(-14, -18); c.lineTo(-5, -12); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(13, -8); c.lineTo(14, -18); c.lineTo(5, -12); c.closePath(); c.fill();
-      c.fillStyle = "#ede9fe"; c.beginPath(); c.ellipse(0, 8, 10, 8, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(-5.5, -2, 5.2, 0, Math.PI * 2); c.arc(5.5, -2, 5.2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#1e1b4b"; c.beginPath(); c.arc(-5.5, -2, 2.2, 0, Math.PI * 2); c.arc(5.5, -2, 2.2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fbbf24"; c.beginPath(); c.moveTo(-2.5, 2); c.lineTo(2.5, 2); c.lineTo(0, 6); c.closePath(); c.fill();
-    },
-    fox(c, t) {
-      glow(c, 0, 0, 26, "rgba(251,146,60,0.24)");
-      c.fillStyle = "#f97316";
-      c.beginPath(); c.moveTo(-14, -5); c.lineTo(-16, -21); c.lineTo(-3, -12); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(14, -5); c.lineTo(16, -21); c.lineTo(3, -12); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(-17, 1); c.quadraticCurveTo(0, -14, 17, 1); c.quadraticCurveTo(0, 18, -17, 1); c.fill();
-      c.fillStyle = "#fff7ed";
-      c.beginPath(); c.moveTo(-14, 3); c.quadraticCurveTo(-5, 1, 0, 12); c.quadraticCurveTo(5, 1, 14, 3); c.quadraticCurveTo(0, 17, -14, 3); c.fill();
-      face(c, 0, 2, 12, "sleepy", t);
-    },
-    seal(c, t) {
-      glow(c, 0, 0, 26, "rgba(226,232,240,0.22)");
-      c.fillStyle = "#f1f5f9"; c.beginPath(); c.ellipse(0, 2, 18, 13, 0, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.ellipse(-14, 10, 5, 3, -0.4, 0, Math.PI * 2); c.ellipse(14, 10, 5, 3, 0.4, 0, Math.PI * 2); c.fill();
-      face(c, 0, 1, 13, "cat", t);
-    },
-    boba(c, t) {
-      glow(c, 0, 0, 26, "rgba(245,208,175,0.22)");
-      c.fillStyle = "#f472b6"; rrect(c, -2.5, -24, 5, 14, 2); c.fill();
-      c.fillStyle = "#f3d5b5";
-      c.beginPath(); c.moveTo(-12, -10); c.lineTo(12, -10); c.lineTo(9, 16); c.lineTo(-9, 16); c.closePath(); c.fill();
-      c.fillStyle = "#fff"; rrect(c, -13.5, -13, 27, 4, 2); c.fill();
-      c.fillStyle = "#3b2314";
-      for (let [px, py] of [[-5, 12], [0, 13], [5, 11], [-2.5, 8], [3, 8]]) {
-        c.beginPath(); c.arc(px, py, 2.2, 0, Math.PI * 2); c.fill();
-      }
-      face(c, 0, -1, 10, "happy", t);
-    },
-    mochi(c, t) {
-      glow(c, 0, 0, 26, "rgba(251,207,232,0.25)");
-      const sq = 1 + Math.sin(t * 4) * 0.06;
-      c.scale(sq, 1 / sq);
-      c.fillStyle = "#fbcfe8"; c.beginPath(); c.ellipse(0, 6, 17, 11, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#bbf7d0"; c.beginPath(); c.ellipse(0, -6, 11, 7.5, 0, 0, Math.PI * 2); c.fill();
-      face(c, 0, 7, 11, "happy", t);
-    },
-    donut(c, t) {
-      glow(c, 0, 0, 26, "rgba(244,114,182,0.24)");
-      c.fillStyle = "#f3c18c"; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#f472b6"; c.beginPath(); c.arc(0, -1, 14, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#0b111a"; c.beginPath(); c.arc(0, 0, 5.2, 0, Math.PI * 2); c.fill();
-      const sp = [["#fef08a",-8,-6],["#93c5fd",8,-5],["#6ee7b7",-7,7],["#fff",7,7],["#c084fc",0,-10]];
-      for (let [col, sx, sy] of sp) {
-        c.fillStyle = col; rrect(c, sx - 2, sy - 1, 4, 2, 1); c.fill();
-      }
-    },
-    cupcake(c, t) {
-      glow(c, 0, 0, 26, "rgba(251,113,133,0.22)");
-      c.fillStyle = "#fca5a5";
-      c.beginPath(); c.moveTo(-12, 2); c.lineTo(12, 2); c.lineTo(9, 16); c.lineTo(-9, 16); c.closePath(); c.fill();
-      c.fillStyle = "#fdf2f8";
-      c.beginPath(); c.arc(-7, 0, 7, 0, Math.PI * 2); c.arc(7, 0, 7, 0, Math.PI * 2); c.arc(0, -6, 8.5, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#ef4444"; c.beginPath(); c.arc(0, -14, 4, 0, Math.PI * 2); c.fill();
-      face(c, 0, 9, 9, "happy", t);
-    },
-    coffee(c, t) {
-      glow(c, 0, 0, 26, "rgba(214,173,138,0.22)");
-      c.strokeStyle = "#fde68a"; c.lineWidth = 3;
-      c.beginPath(); c.arc(12, 2, 5.5, -Math.PI / 2, Math.PI / 2); c.stroke();
-      c.fillStyle = "#fef3c7"; rrect(c, -13, -7, 25, 21, 7); c.fill();
-      c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 1.6;
-      for (let i of [-5, 2]) {
-        const w = Math.sin(t * 3 + i) * 2.5;
-        c.beginPath(); c.moveTo(i, -10); c.quadraticCurveTo(i + w, -16, i - w, -21); c.stroke();
-      }
-      face(c, -1, 4, 10, "sleepy", t);
-    },
-    ramen(c, t) {
-      glow(c, 0, 0, 28, "rgba(248,113,113,0.22)");
-      c.fillStyle = "#fde68a"; c.beginPath(); c.ellipse(0, -2, 15, 7, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#ef4444"; c.beginPath(); c.arc(0, -2, 16, 0, Math.PI); c.closePath(); c.fill();
-      c.fillStyle = "#fff"; c.beginPath(); c.arc(-5, -5, 4.5, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fb923c"; c.beginPath(); c.arc(-5, -5, 2.2, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = "#d97706"; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(4, -5); c.lineTo(18, -17); c.moveTo(8, -3); c.lineTo(20, -13); c.stroke();
-    },
-    strawberry(c, t) {
-      glow(c, 0, 0, 24, "rgba(251,113,133,0.25)");
-      c.fillStyle = "#fb7185";
-      c.beginPath(); c.moveTo(0, 16); c.bezierCurveTo(-17, 6, -15, -13, 0, -11); c.bezierCurveTo(15, -13, 17, 6, 0, 16); c.fill();
-      c.fillStyle = "#4ade80";
-      c.beginPath(); c.ellipse(-5, -11, 5, 2.5, -0.3, 0, Math.PI * 2); c.ellipse(5, -11, 5, 2.5, 0.3, 0, Math.PI * 2); c.fill();
-      face(c, 0, 1, 10, "happy", t);
-    },
-    peach(c, t) {
-      glow(c, 0, 0, 26, "rgba(253,164,175,0.25)");
-      c.fillStyle = "#fda4af";
-      c.beginPath(); c.arc(-6, 2, 11, 0, Math.PI * 2); c.arc(6, 2, 11, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.moveTo(-14, 6); c.quadraticCurveTo(0, 19, 14, 6); c.fill();
-      c.fillStyle = "#4ade80"; c.beginPath(); c.ellipse(6, -11, 6, 3, -0.5, 0, Math.PI * 2); c.fill();
-      face(c, 0, 3, 11, "happy", t);
-    },
-    croissant(c, t) {
-      glow(c, 0, 0, 24, "rgba(245,158,11,0.22)");
-      c.fillStyle = "#f59e0b";
-      c.beginPath(); c.ellipse(0, 0, 17, 10, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fbbf24";
-      c.beginPath(); c.ellipse(0, -1, 11, 8, 0, 0, Math.PI * 2); c.fill();
-      face(c, 0, 1, 9, "wink", t);
-    },
-    icecream(c, t) {
-      glow(c, 0, 0, 26, "rgba(196,181,253,0.24)");
-      c.fillStyle = "#f3c18c"; c.beginPath(); c.moveTo(-9, 1); c.lineTo(9, 1); c.lineTo(0, 19); c.closePath(); c.fill();
-      c.fillStyle = "#c4b5fd"; c.beginPath(); c.arc(0, -4, 11, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fbcfe8"; c.beginPath(); c.arc(0, -13, 8, 0, Math.PI * 2); c.fill();
-      face(c, 0, -4, 9, "happy", t);
-    },
-    cloud(c, t) {
-      glow(c, 0, 0, 30, "rgba(224,242,254,0.22)");
-      c.fillStyle = "#e0f2fe";
-      c.beginPath(); c.arc(-10, 3, 9, 0, Math.PI * 2); c.arc(10, 3, 9, 0, Math.PI * 2); c.arc(0, -3, 12, 0, Math.PI * 2); c.fill();
-      rrect(c, -12, 2, 24, 10, 5); c.fill();
-      face(c, 0, 2, 11, "sleepy", t);
-    },
-    moon(c, t) {
-      glow(c, 0, 0, 28, "rgba(254,240,138,0.28)");
-      c.fillStyle = "#fef08a";
-      c.beginPath(); c.arc(0, 0, 15, 0.35, Math.PI * 1.65); c.quadraticCurveTo(-3, 0, 14, 5); c.fill();
-      face(c, -5, 1, 8, "sleepy", t);
-    },
-    star(c, t) {
-      glow(c, 0, 0, 26, "rgba(253,224,71,0.3)");
-      const pulse = 1 + Math.sin(t * 4) * 0.08;
-      c.scale(pulse, pulse);
-      c.fillStyle = "#fde047";
-      c.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0 ? 16 : 8;
-        const a = (i * Math.PI) / 5 - Math.PI / 2;
-        if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      c.closePath(); c.fill();
-      face(c, 0, 1, 9, "happy", t);
-    },
-    shootingStar(c, t) {
-      const grad = c.createLinearGradient(-46, 0, 12, 0);
-      grad.addColorStop(0, "rgba(254,240,138,0)");
-      grad.addColorStop(1, "rgba(254,240,138,0.85)");
-      c.strokeStyle = grad; c.lineWidth = 4; c.lineCap = "round";
-      c.beginPath(); c.moveTo(-46, 0); c.lineTo(6, 0); c.stroke();
-      c.fillStyle = "#fef08a";
-      c.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0 ? 10 : 4.5;
-        const a = (i * Math.PI) / 5 + t * 2;
-        if (i === 0) c.moveTo(6 + Math.cos(a) * r, Math.sin(a) * r);
-        else c.lineTo(6 + Math.cos(a) * r, Math.sin(a) * r);
-      }
-      c.closePath(); c.fill();
-    },
-    planet(c, t) {
-      glow(c, 0, 0, 28, "rgba(167,139,250,0.26)");
-      c.fillStyle = "#a78bfa"; c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = "#fbcfe8"; c.lineWidth = 3.2;
-      c.beginPath(); c.ellipse(0, 2, 22, 6, -0.3, 0, Math.PI * 2); c.stroke();
-      face(c, 0, -1, 10, "happy", t);
-    },
-    ufo(c, t) {
-      glow(c, 0, 0, 28, "rgba(52,211,153,0.25)");
-      c.fillStyle = "rgba(110,231,183,0.22)";
-      c.beginPath(); c.moveTo(-7, 6); c.lineTo(7, 6); c.lineTo(14, 22); c.lineTo(-14, 22); c.closePath(); c.fill();
-      c.fillStyle = "#bae6fd"; c.beginPath(); c.arc(0, -2, 10, Math.PI, 0); c.fill();
-      c.fillStyle = "#94a3b8"; c.beginPath(); c.ellipse(0, 1, 18, 6, 0, 0, Math.PI * 2); c.fill();
-      for (let i of [-9, 0, 9]) {
-        c.fillStyle = Math.sin(t * 6 + i) > 0 ? "#fde047" : "#f472b6";
-        c.beginPath(); c.arc(i, 1, 2.1, 0, Math.PI * 2); c.fill();
-      }
-    },
-    rocket(c, t) {
-      glow(c, 0, 0, 26, "rgba(248,113,113,0.24)");
-      const fl = 12 + Math.sin(t * 20) * 4;
-      c.fillStyle = "#fb923c"; c.beginPath(); c.moveTo(-5, 11); c.lineTo(5, 11); c.lineTo(0, 11 + fl); c.closePath(); c.fill();
-      c.fillStyle = "#f43f5e";
-      c.beginPath(); c.moveTo(-10, 4); c.lineTo(-15, 13); c.lineTo(-6, 11); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(10, 4); c.lineTo(15, 13); c.lineTo(6, 11); c.closePath(); c.fill();
-      c.fillStyle = "#f8fafc"; c.beginPath(); c.ellipse(0, -1, 10, 15, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(0, -4, 4.5, 0, Math.PI * 2); c.fill();
-    },
-    rainbow(c, t) {
-      const cols = ["#fb7185", "#fbbf24", "#34d399", "#60a5fa", "#a78bfa"];
-      cols.forEach((col, i) => {
-        c.strokeStyle = col; c.lineWidth = 3;
-        c.beginPath(); c.arc(0, 8, 18 - i * 2.8, Math.PI, 0); c.stroke();
-      });
-      c.fillStyle = "#f8fafc";
-      c.beginPath(); c.arc(-14, 9, 5.5, 0, Math.PI * 2); c.arc(14, 9, 5.5, 0, Math.PI * 2); c.fill();
-    },
-    ghost(c, t) {
-      glow(c, 0, 0, 28, "rgba(241,245,249,0.24)");
-      c.fillStyle = "rgba(248,250,252,0.92)";
-      c.beginPath(); c.arc(0, -3, 13, Math.PI, 0);
-      c.lineTo(13, 13); c.quadraticCurveTo(8, 8, 4, 13); c.quadraticCurveTo(0, 8, -4, 13); c.quadraticCurveTo(-8, 8, -13, 13); c.closePath(); c.fill();
-      face(c, 0, 0, 11, "o", t);
-    },
-    lantern(c, t) {
-      const fl = 0.25 + Math.sin(t * 6) * 0.08;
-      glow(c, 0, 0, 32, `rgba(251,146,60,${fl})`);
-      c.fillStyle = "#fb923c"; rrect(c, -11, -14, 22, 26, 9); c.fill();
-      c.fillStyle = "#fef08a"; rrect(c, -6, -9, 12, 16, 5); c.fill();
-      c.fillStyle = "#78350f"; rrect(c, -7, -16, 14, 3, 1.5); c.fill(); rrect(c, -6, 12, 12, 3, 1.5); c.fill();
-    },
-    sakura(c, t) {
-      glow(c, 0, 0, 22, "rgba(249,168,212,0.24)");
-      c.fillStyle = "#fbcfe8";
-      for (let i = 0; i < 5; i++) {
-        c.save(); c.rotate((i * Math.PI * 2) / 5);
-        c.beginPath(); c.ellipse(0, -8, 5, 8, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      }
-      c.fillStyle = "#f472b6"; c.beginPath(); c.arc(0, 0, 3.5, 0, Math.PI * 2); c.fill();
-    },
-    mushroom(c, t) {
-      glow(c, 0, 0, 24, "rgba(248,113,113,0.22)");
-      c.fillStyle = "#fef3c7"; rrect(c, -7, 1, 14, 14, 5); c.fill();
-      c.fillStyle = "#f87171"; c.beginPath(); c.arc(0, 2, 15, Math.PI, 0); c.closePath(); c.fill();
-      c.fillStyle = "#fff";
-      c.beginPath(); c.arc(-6, -5, 2.8, 0, Math.PI * 2); c.arc(5, -6, 2.4, 0, Math.PI * 2); c.arc(0, -10, 2, 0, Math.PI * 2); c.fill();
-      face(c, 0, 8, 8, "happy", t);
-    },
-    sprout(c, t) {
-      glow(c, 0, 0, 22, "rgba(74,222,128,0.24)");
-      c.strokeStyle = "#4ade80"; c.lineWidth = 3; c.lineCap = "round";
-      c.beginPath(); c.moveTo(0, 14); c.quadraticCurveTo(0, 2, 0, -4); c.stroke();
-      c.fillStyle = "#4ade80";
-      c.beginPath(); c.ellipse(-8, -7, 8, 4.5, -0.45, 0, Math.PI * 2); c.ellipse(8, -7, 8, 4.5, 0.45, 0, Math.PI * 2); c.fill();
-    },
-    sunflower(c, t) {
-      glow(c, 0, 0, 26, "rgba(250,204,21,0.26)");
-      c.fillStyle = "#facc15";
-      for (let i = 0; i < 10; i++) {
-        c.save(); c.rotate((i * Math.PI * 2) / 10 + t * 0.2);
-        c.beginPath(); c.ellipse(0, -11, 4, 7, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      }
-      c.fillStyle = "#92400e"; c.beginPath(); c.arc(0, 0, 9.5, 0, Math.PI * 2); c.fill();
-      face(c, 0, 0, 8, "happy", t);
-    },
-    cactus(c, t) {
-      glow(c, 0, 0, 24, "rgba(52,211,153,0.22)");
-      c.fillStyle = "#34d399";
-      rrect(c, -8, -12, 16, 20, 8); c.fill();
-      rrect(c, -15, -4, 8, 6, 3); c.fill(); rrect(c, 7, -6, 8, 6, 3); c.fill();
-      c.fillStyle = "#f472b6"; c.beginPath(); c.arc(0, -13, 3.8, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#d97706"; c.beginPath(); c.moveTo(-10, 6); c.lineTo(10, 6); c.lineTo(8, 16); c.lineTo(-8, 16); c.closePath(); c.fill();
-      face(c, 0, -2, 8, "happy", t);
-    },
-    clover(c, t) {
-      glow(c, 0, 0, 22, "rgba(52,211,153,0.22)");
-      c.fillStyle = "#34d399";
-      for (let i = 0; i < 4; i++) {
-        c.save(); c.rotate((i * Math.PI) / 2 + Math.PI / 4);
-        c.beginPath(); c.arc(0, -7, 6.2, 0, Math.PI * 2); c.fill(); c.restore();
-      }
-      c.strokeStyle = "#10b981"; c.lineWidth = 2.4;
-      c.beginPath(); c.moveTo(0, 4); c.quadraticCurveTo(3, 12, 7, 16); c.stroke();
-    },
-    snowflake(c, t) {
-      c.strokeStyle = "#bae6fd"; c.lineWidth = 2; c.lineCap = "round";
-      c.rotate(t * 0.4);
-      for (let i = 0; i < 6; i++) {
-        c.save(); c.rotate((i * Math.PI) / 3);
-        c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -14);
-        c.moveTo(0, -8); c.lineTo(-4, -11); c.moveTo(0, -8); c.lineTo(4, -11); c.stroke(); c.restore();
-      }
-    },
-    raindrop(c, t) {
-      glow(c, 0, 0, 22, "rgba(56,189,248,0.24)");
-      c.fillStyle = "#7dd3fc";
-      c.beginPath(); c.moveTo(0, -15); c.bezierCurveTo(14, 0, 13, 14, 0, 14); c.bezierCurveTo(-13, 14, -14, 0, 0, -15); c.fill();
-      face(c, 0, 4, 9, "happy", t);
-    },
-    umbrella(c, t) {
-      c.strokeStyle = "#e2e8f0"; c.lineWidth = 2.2;
-      c.beginPath(); c.moveTo(0, -2); c.lineTo(0, 13); c.arc(-3, 13, 3, 0, Math.PI); c.stroke();
-      c.fillStyle = "#f472b6"; c.beginPath(); c.arc(0, 0, 15, Math.PI, 0); c.closePath(); c.fill();
-      c.fillStyle = "#fbcfe8"; c.beginPath(); c.ellipse(0, -6, 6, 8, 0, Math.PI, 0); c.fill();
-    },
-    heart(c, t) {
-      const s = 1 + Math.sin(t * 4.5) * 0.09;
-      c.scale(s, s);
-      glow(c, 0, 0, 24, "rgba(244,114,182,0.28)");
-      c.fillStyle = "#f472b6";
-      c.beginPath(); c.moveTo(0, 12);
-      c.bezierCurveTo(-18, 1, -15, -15, 0, -5);
-      c.bezierCurveTo(15, -15, 18, 1, 0, 12); c.fill();
-    },
-    paperPlane(c, t) {
-      glow(c, 0, 0, 22, "rgba(186,230,253,0.22)");
-      c.fillStyle = "#f1f5f9";
-      c.beginPath(); c.moveTo(16, -2); c.lineTo(-14, -10); c.lineTo(-7, 2); c.closePath(); c.fill();
-      c.fillStyle = "#cbd5e1";
-      c.beginPath(); c.moveTo(16, -2); c.lineTo(-7, 2); c.lineTo(-4, 11); c.closePath(); c.fill();
-    },
-    crane(c, t) {
-      const w = Math.sin(t * 5) * 5;
-      c.fillStyle = "#fbcfe8";
-      c.beginPath(); c.moveTo(-15, 2); c.lineTo(0, -4); c.lineTo(16, -6); c.lineTo(4, 6); c.closePath(); c.fill();
-      c.fillStyle = "#f472b6";
-      c.beginPath(); c.moveTo(-5, 0); c.lineTo(2, -16 + w); c.lineTo(8, 2); c.closePath(); c.fill();
-    },
-    paperBoat(c, t) {
-      c.fillStyle = "#e0f2fe";
-      c.beginPath(); c.moveTo(-16, 2); c.lineTo(16, 2); c.lineTo(10, 11); c.lineTo(-10, 11); c.closePath(); c.fill();
-      c.fillStyle = "#bae6fd";
-      c.beginPath(); c.moveTo(-9, 2); c.lineTo(0, -13); c.lineTo(9, 2); c.closePath(); c.fill();
-    },
-    balloon(c, t) {
-      glow(c, 0, -4, 26, "rgba(251,146,60,0.22)");
-      c.fillStyle = "#fb7185"; c.beginPath(); c.arc(0, -5, 12, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fde047"; c.beginPath(); c.ellipse(0, -5, 5.5, 12, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = "#cbd5e1"; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(-5, 6); c.lineTo(-3, 12); c.moveTo(5, 6); c.lineTo(3, 12); c.stroke();
-      c.fillStyle = "#b45309"; rrect(c, -4.5, 11, 9, 6, 2); c.fill();
-    },
-    musicNote(c, t) {
-      glow(c, 0, 0, 22, "rgba(167,139,250,0.26)");
-      c.fillStyle = "#c084fc"; c.strokeStyle = "#c084fc"; c.lineWidth = 3;
-      c.beginPath(); c.ellipse(-6, 9, 5.5, 4, -0.3, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.ellipse(8, 6, 5.5, 4, -0.3, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.moveTo(-1, 8); c.lineTo(-1, -11); c.lineTo(13, -14); c.lineTo(13, 5); c.stroke();
-    },
-    crown(c, t) {
-      glow(c, 0, 0, 24, "rgba(251,191,36,0.28)");
-      c.fillStyle = "#fbbf24";
-      c.beginPath(); c.moveTo(-14, 9); c.lineTo(-15, -7); c.lineTo(-6, 1); c.lineTo(0, -11); c.lineTo(6, 1); c.lineTo(15, -7); c.lineTo(14, 9); c.closePath(); c.fill();
-      c.fillStyle = "#f43f5e"; c.beginPath(); c.arc(0, 3, 2.5, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(-8, 4, 1.8, 0, Math.PI * 2); c.arc(8, 4, 1.8, 0, Math.PI * 2); c.fill();
-    }
-  };
 
-  const ALL_KEYS = Object.keys(SPRITES);
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 
-  function getActivePool() {
-    return PACKS[pack] || ALL_KEYS;
-  }
+        body {
+            background: radial-gradient(circle at top, rgba(var(--accent-rgb), 0.14) 0%, var(--bg) 62%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px 14px 92px;
+            transition: background 0.3s;
+        }
 
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
-    canvas.width = Math.floor(W * DPR);
-    canvas.height = Math.floor(H * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    initStars();
-  }
+        #cuteBgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+        }
 
-  function initStars() {
-    const count = Math.min(55, Math.floor((W * H) / 22000));
-    stars = Array.from({ length: count }, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: 0.7 + Math.random() * 1.5,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.8 + Math.random() * 1.8
-    }));
-  }
+        /* --- Auth Screen --- */
+        .auth-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at top, rgba(var(--accent-rgb), 0.16) 0%, rgba(11, 17, 26, 0.9) 65%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 80;
+        }
 
-  function spawnEntity(randomY = false) {
-    const pool = getActivePool();
-    const type = pool[Math.floor(Math.random() * pool.length)];
-    const isStreak = type === "shootingStar" || type === "paperPlane" || type === "rocket";
-    const isRise = type === "lantern" || type === "balloon" || type === "ghost" || type === "jellyfish";
+        .auth-overlay.open { display: flex; }
 
-    let x = Math.random() * W;
-    if (W >= 960 && Math.random() < 0.65 && !isStreak) {
-      x = Math.random() < 0.5 ? Math.random() * (W * 0.22) : W - Math.random() * (W * 0.22);
-    }
+        .auth-card {
+            width: 100%;
+            max-width: 390px;
+            background: rgba(19, 28, 41, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(var(--accent-rgb), 0.35);
+            border-radius: 22px;
+            padding: 26px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
 
-    return {
-      type,
-      x: isStreak ? -40 : x,
-      y: randomY ? Math.random() * H : (isRise ? H + 35 : (isStreak ? Math.random() * H * 0.75 : -35)),
-      vx: isStreak ? (75 + Math.random() * 55) : ((Math.random() - 0.5) * 18),
-      vy: isRise ? -(16 + Math.random() * 18) : (isStreak ? (12 + Math.random() * 18) : (10 + Math.random() * 16)),
-      scale: 0.68 + Math.random() * 0.45,
-      phase: Math.random() * Math.PI * 2,
-      swayAmp: isStreak ? 0 : (10 + Math.random() * 18),
-      swayFreq: 0.6 + Math.random() * 0.9,
-      rotAmp: isStreak ? 0 : (0.08 + Math.random() * 0.14),
-      age: randomY ? Math.random() * 14 : 0,
-      life: isStreak ? 9 : (24 + Math.random() * 18)
-    };
-  }
+        .auth-brand { display: flex; align-items: center; gap: 10px; justify-content: center; }
 
-  function targetCount() {
-    if (mode === "off") return 0;
-    const base = W < 640 ? 11 : 18;
-    return mode === "subtle" ? Math.ceil(base * 0.55) : base;
-  }
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
 
-  function populate(forceReset = false) {
-    if (forceReset) entities = [];
-    const target = targetCount();
-    while (entities.length < target) entities.push(spawnEntity(true));
-    if (entities.length > target) entities.length = target;
-  }
+        .auth-tab { background: transparent; color: var(--muted); padding: 8px; border-radius: 9px; font-size: 0.84rem; }
+        .auth-tab.active { background: var(--surface-light); color: var(--text); }
+        .auth-error { font-size: 0.8rem; color: var(--amber); text-align: center; min-height: 16px; }
 
-  function burstAt(x, y) {
-    if (mode === "off") return;
-    const colors = ["#f472b6", "#fde047", "#a78bfa", "#34d399", "#7dd3fc", "#fb923c"];
-    for (let i = 0; i < 16; i++) {
-      const a = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
-      const spd = 45 + Math.random() * 95;
-      bursts.push({
-        x, y,
-        vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 25,
-        color: colors[i % colors.length],
-        size: 3 + Math.random() * 3.5,
-        heart: i % 3 === 0,
-        age: 0,
-        life: 0.75 + Math.random() * 0.35
-      });
-    }
-  }
+        /* --- Main Shell --- */
+        .app-shell {
+            width: 100%;
+            max-width: 440px;
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            z-index: 1;
+        }
 
-  function tick(ts) {
-    requestAnimationFrame(tick);
-    if (document.hidden) { lastTs = ts; return; }
-    const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
-    lastTs = ts;
-    const t = ts / 1000;
+        .app-shell.visible { display: flex; }
 
-    ctx.clearRect(0, 0, W, H);
-    if (mode === "off") return;
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 2px;
+            gap: 10px;
+        }
 
-    const baseAlpha = mode === "subtle" ? 0.34 : 0.68;
+        .brand-wrap { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { width: 26px; height: 26px; border-radius: 7px; }
+        .brand { font-size: 1.05rem; letter-spacing: 0.14em; font-weight: 700; color: var(--text); }
+        .header-controls { display: flex; align-items: center; gap: 10px; }
 
-    for (const s of stars) {
-      const a = (0.12 + 0.32 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase))) * (mode === "subtle" ? 0.6 : 1);
-      ctx.fillStyle = `rgba(226, 238, 255, ${a.toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    }
+        .install-btn {
+            display: none;
+            background: rgba(var(--accent-rgb), 0.16);
+            color: var(--accent);
+            border: 1px solid rgba(var(--accent-rgb), 0.4);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
 
-    for (let i = 0; i < entities.length; i++) {
-      const e = entities[i];
-      e.age += dt;
-      e.x += e.vx * dt;
-      e.y += e.vy * dt;
+        .icon-btn {
+            background: var(--surface-light);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 0.8rem;
+        }
 
-      const fadeIn = Math.min(1, e.age / 1.8);
-      const fadeOut = Math.min(1, Math.max(0, (e.life - e.age) / 2.0));
-      const alpha = fadeIn * fadeOut * baseAlpha;
+        .toggle-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.76rem;
+            color: var(--muted);
+            cursor: pointer;
+            user-select: none;
+        }
 
-      const out = e.age >= e.life || e.x > W + 70 || e.x < -70 || e.y > H + 70 || e.y < -70;
-      if (out) {
-        entities[i] = spawnEntity(false);
-        continue;
-      }
+        .switch {
+            width: 38px;
+            height: 21px;
+            background: var(--surface-light);
+            border-radius: 999px;
+            position: relative;
+            transition: background 0.25s;
+            border: 1px solid var(--border);
+        }
 
-      const drawX = e.x + Math.sin(t * e.swayFreq + e.phase) * e.swayAmp;
-      const drawY = e.y + Math.cos(t * e.swayFreq * 0.8 + e.phase) * 5;
-      const rot = e.type === "shootingStar" || e.type === "paperPlane"
-        ? Math.atan2(e.vy, e.vx)
-        : Math.sin(t * e.swayFreq + e.phase) * e.rotAmp;
+        .switch::after {
+            content: "";
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #fff;
+            top: 2px;
+            left: 3px;
+            transition: transform 0.25s;
+        }
 
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(drawX, drawY);
-      ctx.rotate(rot);
-      ctx.scale(e.scale, e.scale);
-      SPRITES[e.type](ctx, t + e.phase);
-      ctx.restore();
-    }
+        .switch.active { background: var(--accent); }
+        .switch.active::after { transform: translateX(16px); }
 
-    for (let i = bursts.length - 1; i >= 0; i--) {
-      const b = bursts[i];
-      b.age += dt;
-      if (b.age >= b.life) { bursts.splice(i, 1); continue; }
-      b.vy += 120 * dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      const a = 1 - b.age / b.life;
-      ctx.save();
-      ctx.globalAlpha = a;
-      ctx.fillStyle = b.color;
-      ctx.translate(b.x, b.y);
-      if (b.heart) {
-        ctx.beginPath(); ctx.moveTo(0, b.size);
-        ctx.bezierCurveTo(-b.size * 1.4, 0, -b.size, -b.size, 0, -b.size * 0.3);
-        ctx.bezierCurveTo(b.size, -b.size, b.size * 1.4, 0, 0, b.size); ctx.fill();
-      } else {
-        ctx.beginPath(); ctx.arc(0, 0, b.size * 0.7, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    }
-  }
+        .greeting-bar { padding: 2px 2px 4px; display: flex; flex-direction: column; gap: 3px; }
+        .greeting-main { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+        .greeting-sub { font-size: 0.84rem; color: var(--muted); }
 
-  window.CuteBg = {
-    count: ALL_KEYS.length,
-    getState: () => ({ mode, pack }),
-    cycleMode() {
-      mode = mode === "on" ? "subtle" : mode === "subtle" ? "off" : "on";
-      localStorage.setItem("dd_bg_mode", mode);
-      populate(false);
-      return mode;
-    },
-    cyclePack() {
-      const order = ["all", "critters", "cafe", "space", "nature"];
-      pack = order[(order.indexOf(pack) + 1) % order.length];
-      localStorage.setItem("dd_bg_pack", pack);
-      if (mode === "off") { mode = "on"; localStorage.setItem("dd_bg_mode", mode); }
-      populate(true);
-      return pack;
-    },
-    shuffle() {
-      if (mode === "off") { mode = "on"; localStorage.setItem("dd_bg_mode", mode); }
-      populate(true);
-    },
-    burst: burstAt
-  };
+        .dashboard-grid { display: flex; flex-direction: column; gap: 14px; }
+        .right-column { display: contents; }
 
-  window.addEventListener("resize", () => { resize(); populate(false); });
-  resize();
-  populate(true);
-  requestAnimationFrame(tick);
-})();
+        .view { display: none; flex-direction: column; gap: 14px; }
+        .view.active { display: flex; }
+
+        .section-label {
+            display: none;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+            text-transform: uppercase;
+            padding-left: 2px;
+        }
+
+        /* Hero Focus Card */
+        .hero-card {
+            background: linear-gradient(155deg, rgba(var(--accent-rgb), 0.2), rgba(19, 28, 41, 0.9));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(var(--accent-rgb), 0.45);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        .hero-card.drop-target {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45), 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .hero-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hero-label { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+        .hero-title { font-size: 1.4rem; font-weight: 600; margin-top: 4px; }
+        .hero-note-preview {
+            font-size: 0.81rem;
+            color: var(--muted);
+            margin-top: 6px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            display: none;
+            cursor: pointer;
+        }
+        .hero-note-preview.show { display: block; }
+
+        .timer { font-size: 2.9rem; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); margin: 14px 0; font-variant-numeric: tabular-nums; }
+        .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .hero-notes-panel {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+        .hero-notes-panel.open { display: flex; }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.12s, opacity 0.2s, background 0.2s, border-color 0.2s;
+        }
+
+        button:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-primary { background: var(--accent); color: var(--accent-ink); flex: 1; }
+        .btn-ghost { background: var(--surface-light); color: var(--text); border: 1px solid var(--border); }
+        .btn-done { background: rgba(52, 211, 153, 0.18); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+        .btn-danger-ghost { background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+        .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 9px; }
+
+        /* Queue List + Drag & Drop + Inline Notes */
+        .queue-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .task-card {
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.18s, opacity 0.18s, transform 0.18s;
+        }
+
+        .task-card.shared-card { border-color: rgba(167, 139, 250, 0.38); }
+        .task-card.dragging { opacity: 0.42; border-style: dashed; border-color: var(--accent); }
+        .task-card.drag-over { border-color: var(--accent); box-shadow: 0 -2px 0 0 var(--accent); }
+
+        .task-main-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .task-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .drag-handle {
+            color: #64748b;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: grab;
+            padding: 4px 2px;
+            user-select: none;
+            touch-action: none;
+            flex-shrink: 0;
+        }
+        .drag-handle:active { cursor: grabbing; color: var(--accent); }
+
+        .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .task-title { font-size: 0.94rem; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .task-meta { font-size: 0.77rem; color: var(--muted); margin-top: 2px; }
+        .task-note-snippet {
+            font-size: 0.76rem;
+            color: var(--muted);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 240px;
+            cursor: pointer;
+        }
+
+        .task-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .time-tag { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+
+        .mini-btn {
+            background: transparent;
+            color: #7c8ea8;
+            padding: 4px 6px;
+            font-size: 0.82rem;
+            border-radius: 7px;
+            line-height: 1;
+        }
+        .mini-btn:hover { background: var(--surface-light); color: var(--text); }
+        .mini-btn.has-note { color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+
+        .del-btn { background: transparent; color: #64748b; padding: 4px 6px; font-size: 0.9rem; }
+        .del-btn:hover { color: var(--danger); }
+
+        .task-note-drawer {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+
+        .note-textarea {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 9px 11px;
+            font-size: 0.83rem;
+            line-height: 1.45;
+            min-height: 68px;
+            resize: vertical;
+            outline: none;
+            width: 100%;
+            font-family: inherit;
+        }
+        .note-textarea:focus { border-color: var(--accent); }
+
+        .note-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .note-hint { font-size: 0.72rem; color: var(--muted); }
+
+        .pill { font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+        .pill-together { background: rgba(167, 139, 250, 0.16); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.35); }
+        .pill-sync-ok { background: rgba(52, 211, 153, 0.14); color: var(--green); }
+        .pill-sync-late { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+
+        /* Finish Banner */
+        .finish-bar {
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 13px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            transition: border-color 0.25s, background 0.25s;
+        }
+
+        .finish-bar.warning { background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.5); }
+        .finish-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+        .finish-sub { font-size: 0.74rem; color: var(--muted); }
+        .finish-bar.warning .finish-sub { color: var(--amber); }
+
+        /* Add Task Form */
+        .add-card {
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .form-row { display: flex; gap: 8px; align-items: center; }
+
+        input, select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 9px 11px;
+            font-size: 0.85rem;
+            outline: none;
+            color-scheme: dark;
+            width: 100%;
+        }
+
+        input[type="checkbox"] { width: auto; }
+        input:focus, select:focus { border-color: var(--accent); }
+        .grow { flex: 1; }
+
+        .check-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78rem;
+            color: var(--muted);
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        /* --- Couple Mode Card & Private Chat --- */
+        .couple-card {
+            background: linear-gradient(160deg, rgba(167, 139, 250, 0.14), rgba(19, 28, 41, 0.88) 55%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            border-radius: 22px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .couple-status-area { display: flex; flex-direction: column; gap: 12px; }
+        .couple-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .couple-name { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+        .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(52, 211, 153, 0.7); }
+        .status-dot.low { background: var(--amber); box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
+
+        .code-box {
+            background: var(--bg);
+            border: 1px dashed rgba(167, 139, 250, 0.5);
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .code-value { font-size: 1.65rem; font-weight: 700; letter-spacing: 0.16em; color: var(--violet); font-variant-numeric: tabular-nums; }
+
+        .partner-pulse {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .pulse-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; gap: 8px; }
+
+        .radar-box {
+            background: rgba(52, 211, 153, 0.09);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .radar-box.tight { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.35); }
+        .radar-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+        .radar-value { font-size: 0.88rem; font-weight: 700; color: var(--green); }
+        .radar-box.tight .radar-value { color: var(--amber); }
+
+        .partner-upcoming { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid var(--border); }
+        .partner-up-item { display: flex; justify-content: space-between; font-size: 0.79rem; color: var(--muted); }
+
+        .vis-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .vis-pills { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+        .vis-pill { background: transparent; color: var(--muted); padding: 4px 10px; font-size: 0.73rem; border-radius: 7px; }
+        .vis-pill.active { background: var(--surface-light); color: var(--text); }
+
+        /* Chat Shell */
+        .chat-shell {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+        .chat-shell.open { display: flex; }
+
+        .chat-title-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); }
+
+        .chat-messages {
+            background: #0a0f17;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            height: 330px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-empty { margin: auto; text-align: center; font-size: 0.82rem; color: var(--muted); padding: 20px 10px; }
+
+        .msg-row { display: flex; flex-direction: column; max-width: 84%; }
+        .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+        .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+
+        .msg-bubble {
+            padding: 8px 11px 6px;
+            border-radius: 15px;
+            font-size: 0.87rem;
+            line-height: 1.4;
+            word-break: break-word;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .msg-row.mine .msg-bubble {
+            background: rgba(var(--accent-rgb), 0.24);
+            border: 1px solid rgba(var(--accent-rgb), 0.45);
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-row.theirs .msg-bubble {
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg-img { max-width: 220px; max-height: 240px; border-radius: 10px; object-fit: cover; cursor: pointer; display: block; }
+        .msg-video { max-width: 230px; max-height: 230px; border-radius: 10px; background: #000; display: block; }
+        .msg-audio { width: 215px; max-width: 100%; height: 36px; }
+
+        .msg-file-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: var(--text);
+            text-decoration: none;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 0.67rem; color: var(--muted); margin-top: -2px; }
+        .msg-ticks { font-weight: 700; letter-spacing: -0.08em; }
+        .msg-ticks.seen { color: #38e8ff; }
+
+        .msg-del { background: transparent; color: var(--muted); padding: 0 2px; font-size: 0.72rem; opacity: 0.6; }
+        .msg-del:hover { color: var(--danger); opacity: 1; }
+
+        .quick-replies { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+        .quick-replies::-webkit-scrollbar { display: none; }
+
+        .quick-chip {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .quick-chip:hover { color: var(--text); border-color: var(--violet); }
+
+        .media-preview-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg);
+            border: 1px solid rgba(167, 139, 250, 0.4);
+            border-radius: 12px;
+            padding: 7px 10px;
+            font-size: 0.78rem;
+        }
+        .media-preview-bar.show { display: flex; }
+
+        .media-preview-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .media-preview-thumb { width: 34px; height: 34px; border-radius: 7px; object-fit: cover; display: none; }
+        .media-preview-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+
+        .rec-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(240, 68, 56, 0.14);
+            border: 1px solid rgba(240, 68, 56, 0.5);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 0.82rem;
+        }
+        .rec-bar.show { display: flex; }
+
+        .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #f04438; display: inline-block; margin-right: 6px; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+        .chat-composer { display: flex; align-items: center; gap: 6px; }
+        .composer-icon-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .composer-send-btn {
+            background: var(--accent);
+            color: var(--accent-ink);
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 11px;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 14, 0.92);
+            backdrop-filter: blur(8px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 18px;
+            z-index: 95;
+        }
+        .lightbox.open { display: flex; }
+        .lightbox img { max-width: 94vw; max-height: 78vh; border-radius: 14px; object-fit: contain; }
+        .lightbox-actions { display: flex; gap: 10px; }
+
+        /* Daily Habits & Streak Tracker Card */
+        .habit-card {
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .habit-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .habit-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .habit-ratio { font-size: 0.78rem; color: var(--accent); font-weight: 700; }
+
+        .habit-progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--bg);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .habit-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--violet));
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .habit-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .habit-row {
+            background: rgba(11, 17, 26, 0.72);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s, transform 0.12s;
+        }
+        .habit-row:active { transform: scale(0.985); }
+        .habit-row.done { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.45); }
+
+        .habit-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .habit-check {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            border: 1.5px solid var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .habit-row.done .habit-check { background: var(--green); border-color: var(--green); color: #052e16; }
+
+        .habit-name { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .habit-row.done .habit-name { text-decoration: line-through; color: var(--muted); }
+
+        .habit-dots { display: flex; gap: 3px; margin-top: 3px; }
+        .habit-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--surface-light); }
+        .habit-dot.on { background: var(--green); }
+
+        .habit-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .streak-pill {
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.14);
+            color: var(--amber);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            white-space: nowrap;
+        }
+        .streak-pill.zero { background: var(--surface-light); color: var(--muted); border-color: var(--border); }
+
+        .habit-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .stats-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; text-align: center; }
+        .stat-val { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+        .stat-key { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+        .bg-controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+        /* Blueprints Card */
+        .blueprint-card {
+            background: rgba(19, 28, 41, 0.86);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .blueprint-head { display: flex; justify-content: space-between; align-items: center; }
+        .blueprint-title { font-size: 0.92rem; font-weight: 700; letter-spacing: 0.04em; }
+        .blueprint-hint { font-size: 0.75rem; color: var(--muted); }
+        .blueprint-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .blueprint-row {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .blueprint-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .blueprint-name { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .blueprint-meta { font-size: 0.74rem; color: var(--muted); }
+        .blueprint-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .blueprint-empty { font-size: 0.82rem; color: var(--muted); text-align: center; padding: 8px 0; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            border: 1px solid var(--accent);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+            z-index: 100;
+            text-align: center;
+            max-width: 90vw;
+        }
+        .toast.show { opacity: 1; }
+
+        /* Settings Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 10, 16, 0.78);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .modal-card {
+            width: 100%;
+            max-width: 430px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background: var(--surface);
+            border: 1px solid rgba(var(--accent-rgb), 0.35);
+            border-radius: 20px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        }
+
+        .modal-title { font-size: 1.15rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .field-label { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+        .modal-divider { height: 1px; background: var(--border); margin: 2px 0; }
+        .modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+        .swatch-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .swatch-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 9px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+        .swatch-btn.selected { border-color: var(--accent); color: var(--text); background: rgba(var(--accent-rgb), 0.16); }
+        .swatch-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+        .step-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .step-btn { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 9px; border-radius: 10px; font-size: 0.84rem; }
+        .step-btn.selected { background: rgba(var(--accent-rgb), 0.18); border-color: var(--accent); color: var(--accent); }
+
+        /* Bottom Nav (Mobile Only) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 28px);
+            max-width: 440px;
+            background: rgba(19, 28, 41, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 6px;
+            display: none;
+            gap: 6px;
+            z-index: 30;
+        }
+
+        .bottom-nav.visible { display: flex; }
+
+        .nav-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--muted);
+            padding: 10px 6px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            position: relative;
+        }
+        .nav-btn.active { background: var(--surface-light); color: var(--accent); }
+
+        .nav-badge {
+            display: none;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--accent);
+            color: var(--accent-ink);
+            font-size: 0.68rem;
+            font-weight: 700;
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            align-items: center;
+            justify-content: center;
+        }
+        .nav-badge.show { display: inline-flex; }
+
+        /* --- PC Widescreen Dashboard Breakpoint --- */
+        @media (min-width: 860px) {
+            body { padding: 28px 32px 40px; }
+            .app-shell { max-width: 1080px; gap: 20px; }
+            .dashboard-grid {
+                display: grid;
+                grid-template-columns: 1.15fr 1fr;
+                gap: 24px;
+                align-items: start;
+            }
+            .right-column { display: flex; flex-direction: column; gap: 20px; }
+            .view { display: flex !important; }
+            .section-label { display: block; }
+            .chat-messages { height: 290px; }
+            .bottom-nav { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="cuteBgCanvas"></canvas>
+    <div id="toast" class="toast"></div>
+
+    <!-- FULLSCREEN PHOTO LIGHTBOX -->
+    <div id="lightbox" class="lightbox" onclick="if(event.target === this) closeLightbox()">
+        <img id="lightboxImg" src="" alt="Preview">
+        <div class="lightbox-actions">
+            <a id="lightboxDownload" class="btn-ghost btn-sm" style="text-decoration:none;" download>Download</a>
+            <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="closeLightbox()">Close</button>
+        </div>
+    </div>
+
+    <!-- AUTH OVERLAY -->
+    <div id="authOverlay" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <img src="/icon.svg" alt="DayDial" class="brand-logo">
+                <div class="brand">DAYDIAL</div>
+            </div>
+
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" id="tabLogin" onclick="setAuthMode('login')">Sign In</button>
+                <button type="button" class="auth-tab" id="tabRegister" onclick="setAuthMode('register')">Create Account</button>
+            </div>
+
+            <div class="field-group" id="authNameWrap" style="display:none;">
+                <label class="field-label" for="authDisplayName">Display Name</label>
+                <input id="authDisplayName" type="text" placeholder="e.g., Abhinav">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="authUsername">Username</label>
+                <input id="authUsername" type="text" autocomplete="username" placeholder="lowercase, no spaces" onkeydown="if(event.key==='Enter') submitAuth()">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="authPassword">Password</label>
+                <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter') submitAuth()">
+            </div>
+
+            <div class="auth-error" id="authError"></div>
+            <button type="button" class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">Sign In</button>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="profileModal" class="modal-backdrop" onclick="if(event.target === this) closeProfileModal()">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>Personalize Settings</span>
+                <span id="settingsUsernameBadge" style="font-size:0.75rem;color:var(--muted);font-weight:500;"></span>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="inputUserName">Your Name</label>
+                <input id="inputUserName" type="text" placeholder="e.g., Alex" onkeydown="if(event.key==='Enter') saveSettings()">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="inputDailyMotto">Daily Focus / Motto (Optional)</label>
+                <input id="inputDailyMotto" type="text" placeholder="e.g., Protect the 3 anchors." onkeydown="if(event.key==='Enter') saveSettings()">
+            </div>
+
+            <div class="field-row">
+                <div class="field-group">
+                    <label class="field-label" for="inputWakeTime">Wake Time</label>
+                    <input id="inputWakeTime" type="time" value="07:00">
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="inputBedTime">Bedtime</label>
+                    <input id="inputBedTime" type="time" value="23:00">
+                </div>
+            </div>
+
+            <div class="field-group">
+                <span class="field-label">Accent Theme</span>
+                <div class="swatch-row">
+                    <button type="button" class="swatch-btn" data-theme="red" onclick="selectDraftTheme('red')">
+                        <span class="swatch-dot" style="background:#f04438"></span>Red
+                    </button>
+                    <button type="button" class="swatch-btn" data-theme="brown" onclick="selectDraftTheme('brown')">
+                        <span class="swatch-dot" style="background:#b07850"></span>Brown
+                    </button>
+                    <button type="button" class="swatch-btn" data-theme="burgundy" onclick="selectDraftTheme('burgundy')">
+                        <span class="swatch-dot" style="background:#b02850"></span>Burgundy
+                    </button>
+                    <button type="button" class="swatch-btn" data-theme="violet" onclick="selectDraftTheme('violet')">
+                        <span class="swatch-dot" style="background:#a78bfa"></span>Violet
+                    </button>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <span class="field-label">Quick-Shift Step</span>
+                <div class="step-row">
+                    <button type="button" class="step-btn" data-shift="10" onclick="selectDraftShift(10)">+10m</button>
+                    <button type="button" class="step-btn" data-shift="15" onclick="selectDraftShift(15)">+15m</button>
+                    <button type="button" class="step-btn" data-shift="30" onclick="selectDraftShift(30)">+30m</button>
+                </div>
+            </div>
+
+            <div class="modal-divider"></div>
+
+            <div class="field-group">
+                <span class="field-label">Custom Mode Names</span>
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatDeepWork">
+                            <span class="swatch-dot" style="background:#f04438"></span>Focus Slot
+                        </label>
+                        <input id="inputCatDeepWork" type="text" placeholder="Deep Work" maxlength="22">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatHealth">
+                            <span class="swatch-dot" style="background:#a78bfa"></span>Health Slot
+                        </label>
+                        <input id="inputCatHealth" type="text" placeholder="Health" maxlength="22">
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatBuffer">
+                            <span class="swatch-dot" style="background:#b07850"></span>Buffer Slot
+                        </label>
+                        <input id="inputCatBuffer" type="text" placeholder="Buffer" maxlength="22">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="inputCatRecharge">
+                            <span class="swatch-dot" style="background:#b02850"></span>Rest Slot
+                        </label>
+                        <input id="inputCatRecharge" type="text" placeholder="Recharge" maxlength="22">
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" onclick="closeProfileModal()">Cancel</button>
+                <button type="button" class="btn-primary" onclick="saveSettings()">Save Settings</button>
+            </div>
+
+            <div class="modal-divider"></div>
+            <button type="button" class="btn-danger-ghost" style="width:100%;" onclick="logout()">Sign Out</button>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="appShell" class="app-shell">
+        <header>
+            <div class="brand-wrap">
+                <img src="/icon.svg" alt="DayDial" class="brand-logo">
+                <div class="brand">DAYDIAL</div>
+            </div>
+            <div class="header-controls">
+                <button id="installBtn" class="install-btn" onclick="installPWA()">Install</button>
+                <button class="icon-btn" onclick="openProfileModal()">⚙ Settings</button>
+                <div class="toggle-wrap" onclick="toggleLowEnergy()">
+                    <span>Low Energy</span>
+                    <div class="switch" id="energySwitch"></div>
+                </div>
+            </div>
+        </header>
+
+        <div class="greeting-bar">
+            <div class="greeting-main" id="greetingMain">Ready to roll?</div>
+            <div class="greeting-sub" id="greetingSub">Focus on your anchors. Let the buffer handle the rest.</div>
+        </div>
+
+        <main class="dashboard-grid">
+            <!-- LEFT COLUMN (PC) / TAB 1 (MOBILE): NOW QUEUE -->
+            <section id="queueView" class="view active">
+                <div class="section-label">Now Queue</div>
+
+                <div class="hero-card" id="heroCard"
+                     ondragover="handleHeroDragOver(event)"
+                     ondragleave="handleHeroDragLeave()"
+                     ondrop="handleHeroDrop(event)">
+                    <div class="hero-top-row">
+                        <div class="hero-label" id="heroCategory">ACTIVE FOCUS</div>
+                        <button type="button" class="mini-btn" id="heroNotesToggle" onclick="toggleHeroNotes()" style="display:none;" title="Block scratchpad notes">📝 Notes</button>
+                    </div>
+                    <div class="hero-title" id="heroTitle">Loading...</div>
+                    <div class="hero-note-preview" id="heroNotePreview" onclick="toggleHeroNotes()"></div>
+                    <div class="timer" id="timerDisplay">00:00:00</div>
+                    <div class="hero-actions">
+                        <button class="btn-primary" id="startBtn" onclick="toggleTimer()">Start</button>
+                        <button class="btn-ghost" id="shiftBtn" onclick="shiftQueue()">+15m Shift</button>
+                        <button class="btn-done" onclick="completeActive()">Done</button>
+                    </div>
+
+                    <div class="hero-notes-panel" id="heroNotesPanel">
+                        <textarea id="heroNotesInput" class="note-textarea" maxlength="2000"
+                                  placeholder="Jot down sub-steps, links, or quick thoughts for this block..."
+                                  onkeydown="if((event.ctrlKey || event.metaKey) && event.key==='Enter') saveHeroNotes()"></textarea>
+                        <div class="note-actions">
+                            <span class="note-hint" id="heroNotesStatus">Ctrl+Enter to save</span>
+                            <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="saveHeroNotes()">Save Note</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="queue-list" id="queueList"></div>
+
+                <div class="finish-bar" id="finishBar">
+                    <span style="color: var(--muted);">Predicted Finish</span>
+                    <div class="finish-right">
+                        <strong id="finishTime" style="color: var(--accent);">--:--</strong>
+                        <span class="finish-sub" id="finishSub"></span>
+                    </div>
+                </div>
+
+                <div class="add-card">
+                    <div class="form-row">
+                        <input id="newTitle" class="grow" type="text" placeholder="Add block (e.g., DSA Practice)" onkeydown="if(event.key==='Enter') addTask()">
+                        <input id="newMins" type="number" value="45" min="5" max="360" style="width: 72px;" title="Minutes">
+                    </div>
+                    <div class="form-row">
+                        <input id="newNotes" class="grow" type="text" placeholder="Optional note / sub-steps (e.g., 2 medium array problems)" maxlength="2000" onkeydown="if(event.key==='Enter') addTask()">
+                    </div>
+                    <div class="form-row" style="flex-wrap:wrap;">
+                        <select id="newCategory" class="grow" style="min-width:120px;">
+                            <option value="Deep Work" id="optDeepWork">Deep Work</option>
+                            <option value="Health" id="optHealth">Health</option>
+                            <option value="Buffer" id="optBuffer">Buffer</option>
+                            <option value="Recharge" id="optRecharge">Recharge</option>
+                        </select>
+                        <label class="check-label">
+                            <input id="newEssential" type="checkbox" checked> Anchor
+                        </label>
+                        <label class="check-label" id="togetherCheckWrap" style="display:none;color:var(--violet);">
+                            <input id="newShared" type="checkbox"> ♡ Together
+                        </label>
+                        <button class="btn-primary" style="flex:0;white-space:nowrap;" onclick="addTask()">+ Add</button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="right-column">
+                <!-- COUPLE MODE HUB + CHAT -->
+                <section id="coupleView" class="view">
+                    <div class="section-label">Couple Mode</div>
+
+                    <div class="couple-card">
+                        <div id="coupleStatusArea" class="couple-status-area"></div>
+
+                        <div id="coupleChatArea" class="chat-shell">
+                            <div class="chat-title-row">
+                                <span style="font-weight:600;color:var(--text);">Private Chat</span>
+                                <span>Photos • Videos • Voice • PDF</span>
+                            </div>
+
+                            <div id="chatMessages" class="chat-messages">
+                                <div class="chat-empty">No messages yet — say hi or share a photo.</div>
+                            </div>
+
+                            <div class="quick-replies">
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Cheering you on!')">Cheering you on!</button>
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Break soon?')">Break soon?</button>
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Done for the day')">Done for the day</button>
+                                <button type="button" class="quick-chip" onclick="sendQuickText('Running a bit late')">Running a bit late</button>
+                            </div>
+
+                            <div id="mediaPreviewBar" class="media-preview-bar">
+                                <div class="media-preview-left">
+                                    <img id="mediaPreviewThumb" class="media-preview-thumb" alt="Selected media">
+                                    <span id="mediaPreviewName" class="media-preview-name"></span>
+                                </div>
+                                <button type="button" class="del-btn" onclick="clearSelectedMedia()" title="Remove attachment">✕</button>
+                            </div>
+
+                            <div id="recBar" class="rec-bar">
+                                <span><span class="rec-dot"></span>Recording <strong id="recTimer">0:00</strong></span>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="btn-ghost btn-sm" onclick="cancelVoiceRecord()">Cancel</button>
+                                    <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="stopAndSendVoice()">Send</button>
+                                </div>
+                            </div>
+
+                            <div class="chat-composer">
+                                <input id="chatFileInput" type="file" accept="image/*,video/*,audio/*,.pdf" style="display:none;" onchange="handleFileSelect(event)">
+                                <button type="button" class="composer-icon-btn" onclick="document.getElementById('chatFileInput').click()" title="Attach photo, video, audio, or PDF">📎</button>
+                                <button type="button" class="composer-icon-btn" id="micBtn" onclick="startVoiceRecord()" title="Record voice note">🎤</button>
+                                <input id="chatInput" class="grow" type="text" placeholder="Message or caption..." maxlength="2000" onkeydown="if(event.key==='Enter') sendChatMessage()">
+                                <button type="button" class="composer-send-btn" id="chatSendBtn" onclick="sendChatMessage()">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- DAILY HABITS & STREAKS + BLUEPRINTS -->
+                <section id="dialView" class="view">
+                    <div class="section-label">Daily Habits &amp; Streaks</div>
+
+                    <div class="habit-card">
+                        <div class="habit-head">
+                            <div class="habit-title">🔥 Daily Habits</div>
+                            <span class="habit-ratio" id="habitProgressLabel">0 / 0 today</span>
+                        </div>
+
+                        <div class="habit-progress-track">
+                            <div class="habit-progress-fill" id="habitProgressFill"></div>
+                        </div>
+
+                        <div class="habit-list" id="habitList"></div>
+
+                        <div class="form-row">
+                            <select id="newHabitIcon" style="width:66px;padding:9px 6px;" title="Habit icon">
+                                <option value="💧">💧</option>
+                                <option value="🏋️">🏋️</option>
+                                <option value="💻">💻</option>
+                                <option value="📚">📚</option>
+                                <option value="🌙">🌙</option>
+                                <option value="🧘">🧘</option>
+                                <option value="🥗">🥗</option>
+                                <option value="✨">✨</option>
+                            </select>
+                            <input id="newHabitTitle" class="grow" type="text" placeholder="Add daily habit (e.g., 3L Water)" maxlength="40" onkeydown="if(event.key==='Enter') addHabit()">
+                            <button class="btn-primary btn-sm" style="flex:0;white-space:nowrap;" onclick="addHabit()">+ Add</button>
+                        </div>
+
+                        <div class="stats-row">
+                            <div class="stat-box">
+                                <div class="stat-val" id="statDone">0</div>
+                                <div class="stat-key">Blocks Done</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-val" id="statLeft">0</div>
+                                <div class="stat-key">Blocks Left</div>
+                            </div>
+                        </div>
+
+                        <button class="btn-ghost btn-sm" style="width:100%;" onclick="resetDay()">Reset Completed Blocks</button>
+
+                        <div class="bg-controls-bar">
+                            <span id="bgPackLabel">✨ All 56 Cuties</span>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn-ghost btn-sm" onclick="cycleBgPack()">Vibe</button>
+                                <button type="button" class="btn-ghost btn-sm" id="bgModeBtn" onclick="cycleBgMode()">On</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="blueprint-card">
+                        <div class="blueprint-head">
+                            <div class="blueprint-title">Routine Blueprints</div>
+                            <div class="blueprint-hint">1-tap daily switch</div>
+                        </div>
+
+                        <div class="blueprint-list" id="blueprintList"></div>
+
+                        <div class="form-row">
+                            <input id="newTemplateName" class="grow" type="text" placeholder="Save current queue as (e.g., Mon–Sat)" maxlength="30" onkeydown="if(event.key==='Enter') saveBlueprint()">
+                            <button class="btn-primary btn-sm" style="flex:0;white-space:nowrap;" onclick="saveBlueprint()">Save</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <nav id="bottomNav" class="bottom-nav">
+        <button class="nav-btn active" id="navQueue" onclick="switchView('queue')">Now Queue</button>
+        <button class="nav-btn" id="navDial" onclick="switchView('dial')">🔥 Habits</button>
+        <button class="nav-btn" id="navCouple" onclick="switchView('couple')">
+            ♡ Couple
+            <span class="nav-badge" id="coupleNavBadge"></span>
+        </button>
+    </nav>
+
+    {% if cute_bg_js %}
+    <script>{{ cute_bg_js | safe }}</script>
+    {% else %}
+    <script src="/cute-bg.js"></script>
+    {% endif %}
+    <script>
+        const COLORS = {
+            "Deep Work": "#f04438",
+            "Health": "#a78bfa",
+            "Buffer": "#b07850",
+            "Recharge": "#b02850"
+        };
+
+        const THEMES = {
+            red:      { hex: "#f04438", rgb: "240, 68, 56",   ink: "#ffffff" },
+            brown:    { hex: "#b07850", rgb: "176, 120, 80",  ink: "#160d06" },
+            burgundy: { hex: "#b02850", rgb: "176, 40, 80",   ink: "#ffffff" },
+            violet:   { hex: "#a78bfa", rgb: "167, 139, 250", ink: "#120924" }
+        };
+
+        const PACK_NAMES = {
+            all: "✨ All 56 Cuties",
+            critters: "🐾 Cozy Critters",
+            cafe: "🧋 Cafe & Sweets",
+            space: "🌙 Dreamy Space",
+            nature: "🌸 Nature & Magic"
+        };
+
+        const GREETINGS = [
+            name => name ? `Ready to roll, ${name}?` : "Ready to roll?",
+            name => name ? `Let's lock in, ${name}.` : "Let's lock in.",
+            name => name ? `Own the day, ${name}.` : "Own the day.",
+            name => name ? `What's the mission, ${name}?` : "What's the mission?",
+            name => name ? `Good to see you, ${name}.` : "Good to see you."
+        ];
+        const activeGreetingIndex = Math.floor(Math.random() * GREETINGS.length);
+
+        let authMode = "login";
+        let currentUser = null;
+        let currentView = "queue";
+        let allTasks = [];
+        let allBlueprints = [];
+        let allHabits = [];
+        let coupleState = { paired: false, my_visibility: "minimal", invite_code: null, unread_count: 0 };
+        let lastUnpairedRenderKey = "";
+        let renderedMsgMap = new Map();
+        let selectedMediaFile = null;
+        let previewObjectUrl = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recTimerInterval = null;
+        let recSeconds = 0;
+        let recCancelled = false;
+
+        // Drag-and-drop & notes UI state
+        let draggedTaskId = null;
+        let touchDragTaskId = null;
+        let touchHoverTaskId = null;
+        let touchHoverHero = false;
+        let heroNotesOpen = false;
+        let openNoteIds = new Set();
+
+        let lowEnergy = false;
+        let activeTaskId = null;
+        let remainingSeconds = 0;
+        let timerInterval = null;
+        let statusPollInterval = null;
+        let chatPollInterval = null;
+        let deferredInstallPrompt = null;
+        let draftTheme = "red";
+        let draftShift = 15;
+        let userSettings = {
+            user_name: "",
+            daily_motto: "",
+            wake_time: "07:00",
+            bed_time: "23:00",
+            accent_theme: "red",
+            shift_mins: 15,
+            cat_deep_work: "Deep Work",
+            cat_health: "Health",
+            cat_buffer: "Buffer",
+            cat_recharge: "Recharge",
+            couple_visibility: "minimal"
+        };
+
+        if ("serviceWorker" in navigator && window.isSecureContext) {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.getElementById("installBtn").style.display = "inline-block";
+        });
+
+        async function installPWA() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            document.getElementById("installBtn").style.display = "none";
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.classList.add("show");
+            setTimeout(() => el.classList.remove("show"), 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+        }
+
+        function formatMsgTime(isoStr) {
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return "";
+            return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        }
+
+        function localTodayISO() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        }
+
+        function isEditingNotesOrDragging() {
+            if (draggedTaskId !== null || touchDragTaskId !== null) return true;
+            const activeEl = document.activeElement;
+            return Boolean(activeEl && activeEl.classList && activeEl.classList.contains("note-textarea"));
+        }
+
+        // --- Lightbox ---
+
+        function openLightbox(url, filename) {
+            document.getElementById("lightboxImg").src = url;
+            const dl = document.getElementById("lightboxDownload");
+            dl.href = url;
+            dl.download = filename || "photo";
+            document.getElementById("lightbox").classList.add("open");
+        }
+
+        function closeLightbox() {
+            document.getElementById("lightbox").classList.remove("open");
+            document.getElementById("lightboxImg").src = "";
+        }
+
+        // --- Auth Flow ---
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+            document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+            document.getElementById("authNameWrap").style.display = mode === "register" ? "flex" : "none";
+            document.getElementById("authSubmitBtn").textContent = mode === "register" ? "Create Account" : "Sign In";
+            document.getElementById("authError").textContent = "";
+        }
+
+        function showAuthScreen() {
+            clearInterval(statusPollInterval);
+            clearInterval(chatPollInterval);
+            stopTimer();
+            resetChatDom();
+            document.getElementById("authOverlay").classList.add("open");
+            document.getElementById("appShell").classList.remove("visible");
+            document.getElementById("bottomNav").classList.remove("visible");
+        }
+
+        function showAppScreen() {
+            document.getElementById("authOverlay").classList.remove("open");
+            document.getElementById("appShell").classList.add("visible");
+            document.getElementById("bottomNav").classList.add("visible");
+        }
+
+        async function submitAuth() {
+            const username = document.getElementById("authUsername").value.trim();
+            const password = document.getElementById("authPassword").value;
+            const display_name = document.getElementById("authDisplayName").value.trim();
+            const errEl = document.getElementById("authError");
+            errEl.textContent = "";
+
+            const url = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+            const payload = authMode === "register" ? { username, password, display_name } : { username, password };
+
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                errEl.textContent = err.detail || "Authentication failed";
+                return;
+            }
+
+            document.getElementById("authPassword").value = "";
+            await initSession();
+        }
+
+        async function logout() {
+            await fetch("/api/auth/logout", { method: "POST" });
+            closeProfileModal();
+            currentUser = null;
+            allTasks = [];
+            allHabits = [];
+            activeTaskId = null;
+            openNoteIds.clear();
+            heroNotesOpen = false;
+            lastUnpairedRenderKey = "";
+            showAuthScreen();
+            showToast("Signed out");
+        }
+
+        async function initSession() {
+            const res = await fetch("/api/auth/me");
+            if (!res.ok) {
+                showAuthScreen();
+                return;
+            }
+            currentUser = await res.json();
+            lowEnergy = Boolean(currentUser.low_energy);
+            document.getElementById("energySwitch").classList.toggle("active", lowEnergy);
+            showAppScreen();
+
+            await Promise.all([loadSettings(), loadTasks(), loadBlueprints(), loadCoupleStatus(), loadHabits()]);
+            syncBgLabels();
+            if (coupleState.paired) {
+                await loadMessages();
+            }
+
+            clearInterval(statusPollInterval);
+            statusPollInterval = setInterval(() => {
+                if (!document.hidden && currentUser) {
+                    loadCoupleStatus();
+                    if (!isEditingNotesOrDragging()) {
+                        loadTasks(true);
+                    }
+                }
+            }, 15000);
+
+            clearInterval(chatPollInterval);
+            chatPollInterval = setInterval(() => {
+                if (!document.hidden && currentUser && coupleState.paired) {
+                    loadMessages();
+                }
+            }, 3000);
+        }
+
+        // --- Formatting & Time Helpers ---
+
+        function getCategoryLabel(key) {
+            const map = {
+                "Deep Work": userSettings.cat_deep_work || "Deep Work",
+                "Health": userSettings.cat_health || "Health",
+                "Buffer": userSettings.cat_buffer || "Buffer",
+                "Recharge": userSettings.cat_recharge || "Recharge"
+            };
+            return map[key] || key;
+        }
+
+        function applyCategoryLabels() {
+            document.getElementById("optDeepWork").textContent = getCategoryLabel("Deep Work");
+            document.getElementById("optHealth").textContent = getCategoryLabel("Health");
+            document.getElementById("optBuffer").textContent = getCategoryLabel("Buffer");
+            document.getElementById("optRecharge").textContent = getCategoryLabel("Recharge");
+        }
+
+        function applyTheme(themeName) {
+            const t = THEMES[themeName] || THEMES.red;
+            document.documentElement.style.setProperty("--accent", t.hex);
+            document.documentElement.style.setProperty("--accent-rgb", t.rgb);
+            document.documentElement.style.setProperty("--accent-ink", t.ink);
+        }
+
+        function applyShiftLabel() {
+            const step = userSettings.shift_mins || 15;
+            document.getElementById("shiftBtn").textContent = `+${step}m Shift`;
+        }
+
+        function selectDraftTheme(themeName) {
+            draftTheme = themeName;
+            applyTheme(themeName);
+            document.querySelectorAll(".swatch-btn").forEach(btn => {
+                btn.classList.toggle("selected", btn.dataset.theme === themeName);
+            });
+        }
+
+        function selectDraftShift(mins) {
+            draftShift = mins;
+            document.querySelectorAll(".step-btn").forEach(btn => {
+                btn.classList.toggle("selected", Number(btn.dataset.shift) === mins);
+            });
+        }
+
+        function formatTimer(secs) {
+            const h = String(Math.floor(secs / 3600)).padStart(2, "0");
+            const m = String(Math.floor((secs % 3600) / 60)).padStart(2, "0");
+            const s = String(secs % 60).padStart(2, "0");
+            return `${h}:${m}:${s}`;
+        }
+
+        function formatClock(date) {
+            return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        }
+
+        function formatHours(mins) {
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            if (h > 0 && m > 0) return `${h}h ${m}m`;
+            if (h > 0) return `${h}h`;
+            return `${m}m`;
+        }
+
+        function parseTimeToMins(timeStr, fallback) {
+            if (!timeStr || !timeStr.includes(":")) return fallback;
+            const [h, m] = timeStr.split(":").map(Number);
+            if (Number.isNaN(h) || Number.isNaN(m)) return fallback;
+            return h * 60 + m;
+        }
+
+        function formatTimeStr(timeStr) {
+            const mins = parseTimeToMins(timeStr, 0);
+            const d = new Date();
+            d.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+            return formatClock(d);
+        }
+
+        function getBedtimeDateFor(wakeStr, bedStr) {
+            const now = new Date();
+            const nowM = now.getHours() * 60 + now.getMinutes();
+            const wakeM = parseTimeToMins(wakeStr, 7 * 60);
+            const bedM = parseTimeToMins(bedStr, 23 * 60);
+
+            const bedDate = new Date(now);
+            bedDate.setHours(Math.floor(bedM / 60), bedM % 60, 0, 0);
+            if (bedM <= wakeM && nowM >= wakeM) {
+                bedDate.setDate(bedDate.getDate() + 1);
+            }
+            return bedDate;
+        }
+
+        function getMyRemainingMinutes() {
+            const queue = getVisibleQueue();
+            if (!queue.length) return 0;
+            let total = Math.ceil(remainingSeconds / 60);
+            for (let i = 1; i < queue.length; i++) {
+                total += queue[i].duration_mins;
+            }
+            return total;
+        }
+
+        // --- Settings ---
+
+        async function loadSettings() {
+            const res = await fetch("/api/settings");
+            if (!res.ok) return;
+            userSettings = await res.json();
+            applyTheme(userSettings.accent_theme || "red");
+            applyShiftLabel();
+            applyCategoryLabels();
+            renderGreeting();
+            if (!isEditingNotesOrDragging()) renderQueue();
+            renderDial();
+            renderCoupleHub();
+        }
+
+        function renderGreeting() {
+            document.getElementById("greetingMain").textContent =
+                GREETINGS[activeGreetingIndex](userSettings.user_name);
+            document.getElementById("greetingSub").textContent =
+                userSettings.daily_motto || "Focus on your anchors. Let the buffer handle the rest.";
+        }
+
+        function openProfileModal() {
+            document.getElementById("settingsUsernameBadge").textContent = currentUser ? `@${currentUser.username}` : "";
+            document.getElementById("inputUserName").value = userSettings.user_name || "";
+            document.getElementById("inputDailyMotto").value = userSettings.daily_motto || "";
+            document.getElementById("inputWakeTime").value = userSettings.wake_time || "07:00";
+            document.getElementById("inputBedTime").value = userSettings.bed_time || "23:00";
+            document.getElementById("inputCatDeepWork").value = userSettings.cat_deep_work || "Deep Work";
+            document.getElementById("inputCatHealth").value = userSettings.cat_health || "Health";
+            document.getElementById("inputCatBuffer").value = userSettings.cat_buffer || "Buffer";
+            document.getElementById("inputCatRecharge").value = userSettings.cat_recharge || "Recharge";
+            selectDraftTheme(THEMES[userSettings.accent_theme] ? userSettings.accent_theme : "red");
+            selectDraftShift(Number(userSettings.shift_mins) || 15);
+            document.getElementById("profileModal").classList.add("open");
+        }
+
+        function closeProfileModal() {
+            applyTheme(userSettings.accent_theme || "red");
+            document.getElementById("profileModal").classList.remove("open");
+        }
+
+        async function saveSettings() {
+            const payload = {
+                user_name: document.getElementById("inputUserName").value.trim(),
+                daily_motto: document.getElementById("inputDailyMotto").value.trim(),
+                wake_time: document.getElementById("inputWakeTime").value || "07:00",
+                bed_time: document.getElementById("inputBedTime").value || "23:00",
+                accent_theme: draftTheme,
+                shift_mins: draftShift,
+                cat_deep_work: document.getElementById("inputCatDeepWork").value.trim() || "Deep Work",
+                cat_health: document.getElementById("inputCatHealth").value.trim() || "Health",
+                cat_buffer: document.getElementById("inputCatBuffer").value.trim() || "Buffer",
+                cat_recharge: document.getElementById("inputCatRecharge").value.trim() || "Recharge",
+                couple_visibility: coupleState.my_visibility || "minimal"
+            };
+
+            const res = await fetch("/api/settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) return showToast("Could not save settings");
+
+            userSettings = payload;
+            applyTheme(userSettings.accent_theme);
+            applyShiftLabel();
+            applyCategoryLabels();
+            renderGreeting();
+            renderQueue();
+            renderDial();
+            renderCoupleHub();
+            document.getElementById("profileModal").classList.remove("open");
+            showToast("Settings saved");
+        }
+
+        // --- Couple Mode Status ---
+
+        function updateUnreadBadge(count) {
+            const badge = document.getElementById("coupleNavBadge");
+            if (count > 0) {
+                badge.textContent = count > 99 ? "99+" : String(count);
+                badge.classList.add("show");
+            } else {
+                badge.textContent = "";
+                badge.classList.remove("show");
+            }
+        }
+
+        async function loadCoupleStatus() {
+            const res = await fetch("/api/couple/status");
+            if (!res.ok) return;
+            const wasPaired = coupleState.paired;
+            coupleState = await res.json();
+            document.getElementById("togetherCheckWrap").style.display = coupleState.paired ? "flex" : "none";
+            updateUnreadBadge(coupleState.unread_count || 0);
+            renderCoupleHub();
+            if (!isEditingNotesOrDragging()) renderQueue();
+            if (!wasPaired && coupleState.paired) {
+                loadMessages();
+            }
+        }
+
+        function renderCoupleHub() {
+            const area = document.getElementById("coupleStatusArea");
+            const chatArea = document.getElementById("coupleChatArea");
+            if (!area) return;
+
+            if (!coupleState.paired) {
+                chatArea.classList.remove("open");
+                resetChatDom();
+
+                const key = "unpaired:" + (coupleState.invite_code || "");
+                if (lastUnpairedRenderKey === key) return;
+                lastUnpairedRenderKey = key;
+
+                const codeSection = coupleState.invite_code
+                    ? `
+                        <div class="code-box">
+                            <span style="font-size:0.75rem;color:var(--muted);">Share this 6-digit code with your partner</span>
+                            <div class="code-value">${escapeHtml(coupleState.invite_code)}</div>
+                            <button class="btn-ghost btn-sm" onclick="generateInviteCode()">Generate New Code</button>
+                        </div>
+                    `
+                    : `<button class="btn-primary" onclick="generateInviteCode()">Generate 6-Digit Pairing Code</button>`;
+
+                area.innerHTML = `
+                    <div class="couple-header">
+                        <div class="couple-name">♡ Couple Mode</div>
+                        <span class="pill pill-together">Not Linked</span>
+                    </div>
+                    <p style="font-size:0.82rem;color:var(--muted);line-height:1.45;">
+                        Keep your own private schedule while sharing live finish times, free-time overlap, Together blocks, and a private media chat.
+                    </p>
+                    ${codeSection}
+                    <div class="form-row">
+                        <input id="joinCodeInput" class="grow" type="text" placeholder="Enter partner's code (e.g., 482-910)" maxlength="7" onkeydown="if(event.key==='Enter') joinCouple()">
+                        <button class="btn-ghost btn-sm" style="white-space:nowrap;" onclick="joinCouple()">Link</button>
+                    </div>
+                `;
+                return;
+            }
+
+            lastUnpairedRenderKey = "";
+            chatArea.classList.add("open");
+
+            const p = coupleState.partner;
+            const now = new Date();
+            const myFinish = new Date(now.getTime() + getMyRemainingMinutes() * 60000);
+            const partnerFinish = new Date(now.getTime() + p.remaining_mins * 60000);
+            const myBed = getBedtimeDateFor(userSettings.wake_time, userSettings.bed_time);
+            const partnerBed = getBedtimeDateFor(p.wake_time, p.bed_time);
+
+            const overlapStart = myFinish > partnerFinish ? myFinish : partnerFinish;
+            const overlapEnd = myBed < partnerBed ? myBed : partnerBed;
+            const overlapMins = Math.round((overlapEnd - overlapStart) / 60000);
+
+            const radarHtml = overlapMins >= 15
+                ? `
+                    <div class="radar-box">
+                        <span class="radar-label">Shared Free-Time Radar</span>
+                        <div class="radar-value">Both free: ${formatClock(overlapStart)} – ${formatClock(overlapEnd)} (${formatHours(overlapMins)})</div>
+                    </div>
+                `
+                : `
+                    <div class="radar-box tight">
+                        <span class="radar-label">Shared Free-Time Radar</span>
+                        <div class="radar-value">No overlap before bedtime (${formatClock(overlapEnd)})</div>
+                    </div>
+                `;
+
+            const activeLine = p.tasks_left === 0
+                ? `<strong style="color:var(--green);">Free / Queue Clear</strong>`
+                : p.visibility === "open" && p.active_title
+                    ? `<strong>${escapeHtml(p.active_title)}</strong> <span style="color:var(--muted);">(${escapeHtml(p.active_category)})</span>`
+                    : `<strong>In ${escapeHtml(p.active_category)}</strong>`;
+
+            const upcomingHtml = p.visibility === "open" && p.upcoming && p.upcoming.length
+                ? `
+                    <div class="partner-upcoming">
+                        <span style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Up Next for ${escapeHtml(p.name)}</span>
+                        ${p.upcoming.map(u => `
+                            <div class="partner-up-item">
+                                <span>${u.is_shared ? "♡ " : ""}${escapeHtml(u.title)}</span>
+                                <span>${u.duration_mins}m</span>
+                            </div>
+                        `).join("")}
+                    </div>
+                `
+                : "";
+
+            area.innerHTML = `
+                <div class="couple-header">
+                    <div class="couple-name">
+                        <span class="status-dot ${p.low_energy ? "low" : ""}"></span>
+                        ${escapeHtml(p.name)}
+                    </div>
+                    <button class="btn-ghost btn-sm" onclick="unlinkCouple()" style="font-size:0.72rem;color:var(--muted);">Unlink</button>
+                </div>
+
+                <div class="partner-pulse">
+                    <div class="pulse-row">
+                        <span style="color:var(--muted);">Right Now</span>
+                        <span>${activeLine}</span>
+                    </div>
+                    <div class="pulse-row">
+                        <span style="color:var(--muted);">Predicted Finish</span>
+                        <strong style="color:var(--violet);">${p.tasks_left === 0 ? "Done" : formatClock(partnerFinish)}</strong>
+                    </div>
+                    ${p.low_energy ? `<div style="font-size:0.76rem;color:var(--amber);margin-top:2px;">Low Energy Mode — keeping today light</div>` : ""}
+                    ${upcomingHtml}
+                </div>
+
+                ${radarHtml}
+
+                <div class="vis-bar">
+                    <span style="font-size:0.75rem;color:var(--muted);">You share:</span>
+                    <div class="vis-pills">
+                        <button class="vis-pill ${coupleState.my_visibility === "minimal" ? "active" : ""}" onclick="setMyVisibility('minimal')">Minimal</button>
+                        <button class="vis-pill ${coupleState.my_visibility === "open" ? "active" : ""}" onclick="setMyVisibility('open')">Open</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function generateInviteCode() {
+            const res = await fetch("/api/couple/code", { method: "POST" });
+            if (!res.ok) return showToast("Could not generate code");
+            const data = await res.json();
+            coupleState.invite_code = data.code;
+            renderCoupleHub();
+            showToast(`Pairing code ready: ${data.code}`);
+        }
+
+        async function joinCouple() {
+            const input = document.getElementById("joinCodeInput");
+            const code = input ? input.value.trim() : "";
+            if (!code) return showToast("Enter your partner's 6-digit code");
+
+            const res = await fetch("/api/couple/join", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                return showToast(err.detail || "Could not link accounts");
+            }
+            showToast("Couple Mode linked!");
+            await loadCoupleStatus();
+            await loadMessages();
+        }
+
+        async function unlinkCouple() {
+            if (!confirm("Unlink Couple Mode? Both accounts keep all their own tasks.")) return;
+            await fetch("/api/couple/unlink", { method: "POST" });
+            showToast("Couple Mode unlinked");
+            await Promise.all([loadCoupleStatus(), loadTasks()]);
+        }
+
+        async function setMyVisibility(visibility) {
+            const res = await fetch("/api/couple/visibility", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ visibility })
+            });
+            if (!res.ok) return;
+            coupleState.my_visibility = visibility;
+            userSettings.couple_visibility = visibility;
+            renderCoupleHub();
+            showToast(visibility === "open" ? "Sharing titles & queue with partner" : "Minimal mode: sharing finish time & mode only");
+        }
+
+        // --- Couple Chat & Media ---
+
+        function isChatVisibleNow() {
+            return !document.hidden && coupleState.paired && (window.innerWidth >= 860 || currentView === "couple");
+        }
+
+        function resetChatDom() {
+            renderedMsgMap.clear();
+            const box = document.getElementById("chatMessages");
+            if (box) box.innerHTML = `<div class="chat-empty">No messages yet — say hi or share a photo.</div>`;
+            clearSelectedMedia();
+        }
+
+        function buildMessageElement(msg) {
+            const row = document.createElement("div");
+            row.className = `msg-row ${msg.is_mine ? "mine" : "theirs"}`;
+            row.dataset.msgId = String(msg.id);
+
+            const bubble = document.createElement("div");
+            bubble.className = "msg-bubble";
+
+            if (msg.has_media && msg.media_url) {
+                const type = msg.media_type || "";
+                if (type.startsWith("image/")) {
+                    const img = document.createElement("img");
+                    img.className = "msg-img";
+                    img.src = msg.media_url;
+                    img.alt = msg.media_name || "Photo";
+                    img.loading = "lazy";
+                    img.onclick = () => openLightbox(msg.media_url, msg.media_name);
+                    bubble.appendChild(img);
+                } else if (type.startsWith("video/")) {
+                    const vid = document.createElement("video");
+                    vid.className = "msg-video";
+                    vid.src = msg.media_url;
+                    vid.controls = true;
+                    vid.playsInline = true;
+                    bubble.appendChild(vid);
+                } else if (type.startsWith("audio/")) {
+                    const aud = document.createElement("audio");
+                    aud.className = "msg-audio";
+                    aud.src = msg.media_url;
+                    aud.controls = true;
+                    bubble.appendChild(aud);
+                } else {
+                    const link = document.createElement("a");
+                    link.className = "msg-file-link";
+                    link.href = msg.media_url;
+                    link.download = msg.media_name || "file";
+                    link.textContent = `📄 ${msg.media_name || "Attachment"}`;
+                    bubble.appendChild(link);
+                }
+            }
+
+            if (msg.text) {
+                const textDiv = document.createElement("div");
+                textDiv.innerHTML = escapeHtml(msg.text).replace(/\n/g, "<br>");
+                bubble.appendChild(textDiv);
+            }
+
+            const meta = document.createElement("div");
+            meta.className = "msg-meta";
+
+            const timeSpan = document.createElement("span");
+            timeSpan.textContent = formatMsgTime(msg.created_at);
+            meta.appendChild(timeSpan);
+
+            if (msg.is_mine) {
+                const ticks = document.createElement("span");
+                ticks.className = `msg-ticks ${msg.seen ? "seen" : ""}`;
+                ticks.textContent = msg.seen ? "✓✓" : "✓";
+                meta.appendChild(ticks);
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "msg-del";
+                delBtn.textContent = "✕";
+                delBtn.title = "Delete message";
+                delBtn.onclick = () => deleteChatMessage(msg.id);
+                meta.appendChild(delBtn);
+            }
+
+            bubble.appendChild(meta);
+            row.appendChild(bubble);
+            return row;
+        }
+
+        async function loadMessages() {
+            if (!coupleState.paired) return;
+            const markRead = isChatVisibleNow();
+            const res = await fetch(`/api/couple/messages?mark_read=${markRead ? "true" : "false"}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            updateUnreadBadge(data.unread_count || 0);
+
+            const box = document.getElementById("chatMessages");
+            const msgs = data.messages || [];
+
+            if (!msgs.length) {
+                if (renderedMsgMap.size > 0 || !box.querySelector(".chat-empty")) {
+                    renderedMsgMap.clear();
+                    box.innerHTML = `<div class="chat-empty">No messages yet — say hi or share a photo.</div>`;
+                }
+                return;
+            }
+
+            const incomingIds = new Set(msgs.map(m => m.id));
+            let deletedDetected = false;
+            for (const existingId of renderedMsgMap.keys()) {
+                if (!incomingIds.has(existingId)) {
+                    deletedDetected = true;
+                    break;
+                }
+            }
+
+            if (deletedDetected) {
+                renderedMsgMap.clear();
+                box.innerHTML = "";
+            } else {
+                const emptyEl = box.querySelector(".chat-empty");
+                if (emptyEl) emptyEl.remove();
+            }
+
+            let addedNew = false;
+            msgs.forEach(msg => {
+                const existing = renderedMsgMap.get(msg.id);
+                if (existing) {
+                    if (msg.is_mine && existing.seen !== msg.seen) {
+                        const rowEl = box.querySelector(`[data-msg-id="${msg.id}"]`);
+                        if (rowEl) {
+                            const ticksEl = rowEl.querySelector(".msg-ticks");
+                            if (ticksEl) {
+                                ticksEl.textContent = msg.seen ? "✓✓" : "✓";
+                                ticksEl.classList.toggle("seen", msg.seen);
+                            }
+                        }
+                        existing.seen = msg.seen;
+                    }
+                } else {
+                    const node = buildMessageElement(msg);
+                    box.appendChild(node);
+                    renderedMsgMap.set(msg.id, { seen: msg.seen });
+                    addedNew = true;
+                }
+            });
+
+            if (addedNew || deletedDetected) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.size > 10 * 1024 * 1024) {
+                showToast("File too large (max 10 MB)");
+                event.target.value = "";
+                return;
+            }
+
+            clearSelectedMedia();
+            selectedMediaFile = file;
+
+            const bar = document.getElementById("mediaPreviewBar");
+            const thumb = document.getElementById("mediaPreviewThumb");
+            const nameEl = document.getElementById("mediaPreviewName");
+
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+            nameEl.textContent = `${file.name} (${sizeMb} MB)`;
+
+            if (file.type.startsWith("image/")) {
+                previewObjectUrl = URL.createObjectURL(file);
+                thumb.src = previewObjectUrl;
+                thumb.style.display = "block";
+            } else {
+                thumb.style.display = "none";
+            }
+
+            bar.classList.add("show");
+            document.getElementById("chatInput").focus();
+        }
+
+        function clearSelectedMedia() {
+            selectedMediaFile = null;
+            if (previewObjectUrl) {
+                URL.revokeObjectURL(previewObjectUrl);
+                previewObjectUrl = null;
+            }
+            const fileInput = document.getElementById("chatFileInput");
+            if (fileInput) fileInput.value = "";
+            const bar = document.getElementById("mediaPreviewBar");
+            if (bar) bar.classList.remove("show");
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById("chatInput");
+            const sendBtn = document.getElementById("chatSendBtn");
+            const text = input.value.trim();
+
+            if (!selectedMediaFile && !text) return;
+            sendBtn.disabled = true;
+
+            try {
+                if (selectedMediaFile) {
+                    const params = new URLSearchParams({
+                        filename: selectedMediaFile.name || "attachment",
+                        caption: text
+                    });
+                    const res = await fetch(`/api/couple/media?${params.toString()}`, {
+                        method: "POST",
+                        headers: { "Content-Type": selectedMediaFile.type || "application/octet-stream" },
+                        body: selectedMediaFile
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        showToast(err.detail || "Upload failed");
+                        return;
+                    }
+                    clearSelectedMedia();
+                    input.value = "";
+                } else {
+                    const res = await fetch("/api/couple/messages", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        showToast(err.detail || "Could not send message");
+                        return;
+                    }
+                    input.value = "";
+                }
+                await loadMessages();
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        async function sendQuickText(text) {
+            const res = await fetch("/api/couple/messages", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text })
+            });
+            if (res.ok) await loadMessages();
+        }
+
+        async function deleteChatMessage(id) {
+            const res = await fetch(`/api/couple/messages/${id}`, { method: "DELETE" });
+            if (res.ok) await loadMessages();
+        }
+
+        // --- Voice Note Recording ---
+
+        async function startVoiceRecord() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+                return showToast("Voice notes require localhost or HTTPS — use 📎 for audio files.");
+            }
+            if (mediaRecorder && mediaRecorder.state === "recording") return;
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+                recordedChunks = [];
+                recCancelled = false;
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    clearInterval(recTimerInterval);
+                    document.getElementById("recBar").classList.remove("show");
+                    if (recCancelled || !recordedChunks.length) return;
+
+                    const finalType = mediaRecorder.mimeType || "audio/webm";
+                    const ext = finalType.includes("mp4") ? ".m4a" : finalType.includes("ogg") ? ".ogg" : ".webm";
+                    const blob = new Blob(recordedChunks, { type: finalType });
+                    const params = new URLSearchParams({ filename: `voice-note${ext}`, caption: "" });
+
+                    const res = await fetch(`/api/couple/media?${params.toString()}`, {
+                        method: "POST",
+                        headers: { "Content-Type": finalType.split(";")[0] },
+                        body: blob
+                    });
+                    if (res.ok) {
+                        await loadMessages();
+                    } else {
+                        showToast("Could not send voice note");
+                    }
+                };
+
+                mediaRecorder.start();
+                recSeconds = 0;
+                document.getElementById("recTimer").textContent = "0:00";
+                document.getElementById("recBar").classList.add("show");
+                recTimerInterval = setInterval(() => {
+                    recSeconds++;
+                    const m = Math.floor(recSeconds / 60);
+                    const s = String(recSeconds % 60).padStart(2, "0");
+                    document.getElementById("recTimer").textContent = `${m}:${s}`;
+                }, 1000);
+            } catch {
+                showToast("Microphone access denied or unavailable");
+            }
+        }
+
+        function stopAndSendVoice() {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                recCancelled = false;
+                mediaRecorder.stop();
+            }
+        }
+
+        function cancelVoiceRecord() {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                recCancelled = true;
+                mediaRecorder.stop();
+            }
+        }
+
+        // --- Drag-and-Drop & Reordering ---
+
+        function clearDragStyles() {
+            document.querySelectorAll(".task-card").forEach(el => {
+                el.classList.remove("dragging", "drag-over");
+            });
+            document.getElementById("heroCard").classList.remove("drop-target");
+        }
+
+        function handleDragStart(event, taskId) {
+            draggedTaskId = taskId;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", String(taskId));
+            const card = event.currentTarget;
+            setTimeout(() => card.classList.add("dragging"), 0);
+        }
+
+        function handleDragOver(event, targetId) {
+            if (draggedTaskId === null || draggedTaskId === targetId) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            document.querySelectorAll(".task-card.drag-over").forEach(el => el.classList.remove("drag-over"));
+            event.currentTarget.classList.add("drag-over");
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove("drag-over");
+        }
+
+        function handleDragEnd() {
+            draggedTaskId = null;
+            clearDragStyles();
+        }
+
+        async function handleDropOnCard(event, targetId) {
+            event.preventDefault();
+            const sourceId = draggedTaskId;
+            draggedTaskId = null;
+            clearDragStyles();
+            if (sourceId === null || sourceId === targetId) return;
+            await reorderVisibleQueue(sourceId, targetId, false);
+        }
+
+        function handleHeroDragOver(event) {
+            if (draggedTaskId === null || draggedTaskId === activeTaskId) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            document.getElementById("heroCard").classList.add("drop-target");
+        }
+
+        function handleHeroDragLeave() {
+            document.getElementById("heroCard").classList.remove("drop-target");
+        }
+
+        async function handleHeroDrop(event) {
+            event.preventDefault();
+            const sourceId = draggedTaskId;
+            draggedTaskId = null;
+            clearDragStyles();
+            if (sourceId === null || sourceId === activeTaskId) return;
+            await reorderVisibleQueue(sourceId, activeTaskId, true);
+        }
+
+        function handleTouchStart(event, taskId) {
+            touchDragTaskId = taskId;
+            touchHoverTaskId = null;
+            touchHoverHero = false;
+            const card = event.currentTarget.closest(".task-card");
+            if (card) card.classList.add("dragging");
+        }
+
+        function handleTouchMove(event) {
+            if (touchDragTaskId === null) return;
+            event.preventDefault();
+            const touch = event.touches[0];
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            clearDragStyles();
+            const draggingCard = document.querySelector(`.task-card[data-task-id="${touchDragTaskId}"]`);
+            if (draggingCard) draggingCard.classList.add("dragging");
+
+            const hero = el ? el.closest("#heroCard") : null;
+            if (hero) {
+                touchHoverHero = true;
+                touchHoverTaskId = null;
+                hero.classList.add("drop-target");
+                return;
+            }
+
+            touchHoverHero = false;
+            const overCard = el ? el.closest(".task-card") : null;
+            if (overCard && Number(overCard.dataset.taskId) !== touchDragTaskId) {
+                touchHoverTaskId = Number(overCard.dataset.taskId);
+                overCard.classList.add("drag-over");
+            } else {
+                touchHoverTaskId = null;
+            }
+        }
+
+        async function handleTouchEnd() {
+            const sourceId = touchDragTaskId;
+            const targetId = touchHoverTaskId;
+            const droppedOnHero = touchHoverHero;
+            touchDragTaskId = null;
+            touchHoverTaskId = null;
+            touchHoverHero = false;
+            clearDragStyles();
+
+            if (sourceId === null) return;
+            if (droppedOnHero && sourceId !== activeTaskId) {
+                await reorderVisibleQueue(sourceId, activeTaskId, true);
+            } else if (targetId !== null && sourceId !== targetId) {
+                await reorderVisibleQueue(sourceId, targetId, false);
+            }
+        }
+
+        async function moveTaskByDelta(taskId, delta) {
+            const queue = getVisibleQueue();
+            const idx = queue.findIndex(t => t.id === taskId);
+            const targetIdx = idx + delta;
+            if (idx < 0 || targetIdx < 0 || targetIdx >= queue.length) return;
+
+            const ids = queue.map(t => t.id);
+            const [moved] = ids.splice(idx, 1);
+            ids.splice(targetIdx, 0, moved);
+            await persistQueueOrder(ids, targetIdx === 0 ? "Promoted to Active Focus" : "Queue reordered");
+        }
+
+        async function reorderVisibleQueue(sourceId, targetId, makeActive) {
+            const queue = getVisibleQueue();
+            const ids = queue.map(t => t.id);
+            const fromIdx = ids.indexOf(sourceId);
+            if (fromIdx < 0) return;
+
+            ids.splice(fromIdx, 1);
+            if (makeActive) {
+                ids.unshift(sourceId);
+            } else {
+                const toIdx = ids.indexOf(targetId);
+                if (toIdx < 0) return;
+                ids.splice(toIdx, 0, sourceId);
+            }
+            await persistQueueOrder(ids, makeActive ? "Promoted to Active Focus" : "Queue reordered");
+        }
+
+        async function persistQueueOrder(orderedIds, toastMsg) {
+            const slotPositions = orderedIds
+                .map(id => {
+                    const t = allTasks.find(x => x.id === id);
+                    return t ? t.position : 0;
+                })
+                .sort((a, b) => a - b);
+
+            orderedIds.forEach((id, i) => {
+                const t = allTasks.find(x => x.id === id);
+                if (t) t.position = slotPositions[i];
+            });
+            allTasks.sort((a, b) => (a.completed - b.completed) || (a.position - b.position));
+            renderQueue();
+
+            const res = await fetch("/api/tasks/reorder", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ task_ids: orderedIds })
+            });
+            if (res.ok) {
+                if (toastMsg) showToast(toastMsg);
+                await loadTasks();
+            } else {
+                showToast("Could not reorder queue");
+                await loadTasks();
+            }
+        }
+
+        // --- Per-Block Notes ---
+
+        function toggleHeroNotes() {
+            if (!activeTaskId) return;
+            heroNotesOpen = !heroNotesOpen;
+            const panel = document.getElementById("heroNotesPanel");
+            panel.classList.toggle("open", heroNotesOpen);
+            if (heroNotesOpen) {
+                const active = allTasks.find(t => t.id === activeTaskId);
+                document.getElementById("heroNotesInput").value = (active && active.notes) || "";
+                document.getElementById("heroNotesStatus").textContent = "Ctrl+Enter to save";
+                setTimeout(() => document.getElementById("heroNotesInput").focus(), 30);
+            }
+            updateHeroNotePreview();
+        }
+
+        function updateHeroNotePreview() {
+            const active = allTasks.find(t => t.id === activeTaskId);
+            const preview = document.getElementById("heroNotePreview");
+            const toggleBtn = document.getElementById("heroNotesToggle");
+            if (!active) {
+                toggleBtn.style.display = "none";
+                preview.classList.remove("show");
+                return;
+            }
+            toggleBtn.style.display = "inline-block";
+            const hasNote = Boolean(active.notes && active.notes.trim());
+            toggleBtn.classList.toggle("has-note", hasNote);
+            toggleBtn.textContent = hasNote ? "📝 Notes •" : "📝 Notes";
+
+            if (hasNote && !heroNotesOpen) {
+                preview.textContent = active.notes;
+                preview.classList.add("show");
+            } else {
+                preview.classList.remove("show");
+            }
+        }
+
+        async function saveHeroNotes() {
+            if (!activeTaskId) return;
+            const text = document.getElementById("heroNotesInput").value.trim();
+            const res = await fetch(`/api/tasks/${activeTaskId}/notes`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ notes: text })
+            });
+            if (!res.ok) return showToast("Could not save note");
+
+            const active = allTasks.find(t => t.id === activeTaskId);
+            if (active) active.notes = text;
+            document.getElementById("heroNotesStatus").textContent = "Saved ✓";
+            updateHeroNotePreview();
+            showToast("Block note saved");
+        }
+
+        function toggleCardNote(taskId) {
+            if (openNoteIds.has(taskId)) {
+                openNoteIds.delete(taskId);
+            } else {
+                openNoteIds.add(taskId);
+            }
+            renderQueue();
+            if (openNoteIds.has(taskId)) {
+                const ta = document.getElementById(`noteInput-${taskId}`);
+                if (ta) setTimeout(() => ta.focus(), 30);
+            }
+        }
+
+        async function saveCardNote(taskId) {
+            const ta = document.getElementById(`noteInput-${taskId}`);
+            if (!ta) return;
+            const text = ta.value.trim();
+            const res = await fetch(`/api/tasks/${taskId}/notes`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ notes: text })
+            });
+            if (!res.ok) return showToast("Could not save note");
+
+            const task = allTasks.find(t => t.id === taskId);
+            if (task) task.notes = text;
+            openNoteIds.delete(taskId);
+            renderQueue();
+            showToast("Block note saved");
+        }
+
+        // --- Daily Habits & Cute Background Controls ---
+
+        function renderDial() {
+            let doneCount = 0;
+            let leftCount = 0;
+            allTasks.forEach(t => { if (t.completed) doneCount++; else leftCount++; });
+            const doneEl = document.getElementById("statDone");
+            const leftEl = document.getElementById("statLeft");
+            if (doneEl) doneEl.textContent = doneCount;
+            if (leftEl) leftEl.textContent = leftCount;
+        }
+
+        async function loadHabits() {
+            const res = await fetch(`/api/habits?today=${localTodayISO()}`);
+            if (!res.ok) return;
+            allHabits = await res.json();
+            renderHabits();
+        }
+
+        function renderHabits() {
+            const list = document.getElementById("habitList");
+            const label = document.getElementById("habitProgressLabel");
+            const fill = document.getElementById("habitProgressFill");
+            if (!list) return;
+
+            const doneCount = allHabits.filter(h => h.done_today).length;
+            const total = allHabits.length;
+            label.textContent = `${doneCount} / ${total} today`;
+            fill.style.width = total ? `${Math.round((doneCount / total) * 100)}%` : "0%";
+
+            if (!total) {
+                list.innerHTML = `
+                    <div class="blueprint-empty" style="padding:6px 0;">Quick-add a starter habit:</div>
+                    <div class="habit-suggestions">
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('💧','3L Water')">+ 💧 3L Water</button>
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('🏋️','Workout')">+ 🏋️ Workout</button>
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('💻','Daily Coding')">+ 💻 Daily Coding</button>
+                        <button type="button" class="quick-chip" onclick="quickAddHabit('🌙','Sleep by 11 PM')">+ 🌙 Sleep by 11 PM</button>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = allHabits.map(h => `
+                <div class="habit-row ${h.done_today ? "done" : ""}" onclick="toggleHabit(${h.id}, event)">
+                    <div class="habit-left">
+                        <div class="habit-check">${h.done_today ? "✓" : ""}</div>
+                        <div style="min-width:0;">
+                            <div class="habit-name">${escapeHtml(h.icon)} ${escapeHtml(h.title)}</div>
+                            <div class="habit-dots" title="Last 7 days">
+                                ${(h.last_7 || []).map(on => `<span class="habit-dot ${on ? "on" : ""}"></span>`).join("")}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="habit-right">
+                        <span class="streak-pill ${h.streak ? "" : "zero"}">🔥 ${h.streak}d</span>
+                        <button type="button" class="del-btn" onclick="event.stopPropagation(); deleteHabit(${h.id})" title="Delete habit">✕</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        async function addHabit() {
+            const titleInput = document.getElementById("newHabitTitle");
+            const icon = document.getElementById("newHabitIcon").value;
+            const title = titleInput.value.trim();
+            if (!title) return showToast("Enter a habit name first");
+            titleInput.value = "";
+            await quickAddHabit(icon, title);
+        }
+
+        async function quickAddHabit(icon, title) {
+            const res = await fetch("/api/habits", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ icon, title })
+            });
+            if (!res.ok) return showToast("Could not add habit");
+            await loadHabits();
+        }
+
+        async function toggleHabit(id, ev) {
+            const res = await fetch(`/api/habits/${id}/toggle`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ log_date: localTodayISO() })
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.done_today && window.CuteBg && ev) {
+                window.CuteBg.burst(ev.clientX, ev.clientY);
+            }
+            await loadHabits();
+        }
+
+        async function deleteHabit(id) {
+            await fetch(`/api/habits/${id}`, { method: "DELETE" });
+            await loadHabits();
+        }
+
+        function syncBgLabels() {
+            if (!window.CuteBg) return;
+            const st = window.CuteBg.getState();
+            const packEl = document.getElementById("bgPackLabel");
+            const modeBtn = document.getElementById("bgModeBtn");
+            if (packEl) packEl.textContent = PACK_NAMES[st.pack] || "✨ All 56 Cuties";
+            if (modeBtn) modeBtn.textContent = st.mode === "on" ? "On" : st.mode === "subtle" ? "Subtle" : "Off";
+        }
+
+        function cycleBgPack() {
+            if (!window.CuteBg) return;
+            const next = window.CuteBg.cyclePack();
+            syncBgLabels();
+            showToast(`Background: ${PACK_NAMES[next]}`);
+        }
+
+        function cycleBgMode() {
+            if (!window.CuteBg) return;
+            const next = window.CuteBg.cycleMode();
+            syncBgLabels();
+            showToast(`Animations: ${next}`);
+        }
+
+        // --- Tasks & Blueprints ---
+
+        async function loadTasks(isBackground = false) {
+            const res = await fetch("/api/tasks");
+            if (res.status === 401) return showAuthScreen();
+            allTasks = await res.json();
+            if (!isBackground || !isEditingNotesOrDragging()) {
+                renderQueue();
+            }
+            renderDial();
+            if (coupleState.paired) renderCoupleHub();
+        }
+
+        async function loadBlueprints() {
+            const res = await fetch("/api/templates");
+            if (!res.ok) return;
+            allBlueprints = await res.json();
+            renderBlueprints();
+        }
+
+        function renderBlueprints() {
+            const container = document.getElementById("blueprintList");
+            if (!allBlueprints.length) {
+                container.innerHTML = `<div class="blueprint-empty">No saved blueprints yet. Build a queue and save it below.</div>`;
+                return;
+            }
+
+            container.innerHTML = allBlueprints.map(bp => `
+                <div class="blueprint-row">
+                    <div class="blueprint-info">
+                        <div class="blueprint-name">${escapeHtml(bp.name)}</div>
+                        <div class="blueprint-meta">${bp.task_count} blocks • ${formatHours(bp.total_mins)}</div>
+                    </div>
+                    <div class="blueprint-actions">
+                        <button class="btn-ghost btn-sm" onclick="applyBlueprint(${bp.id})">Load</button>
+                        <button class="del-btn" onclick="deleteBlueprint(${bp.id})" title="Delete blueprint">✕</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        async function saveBlueprint() {
+            const input = document.getElementById("newTemplateName");
+            const name = input.value.trim();
+            if (!name) return showToast("Enter a blueprint name first");
+
+            const res = await fetch("/api/templates", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                return showToast(err.detail || "Could not save blueprint");
+            }
+            input.value = "";
+            showToast(`Saved "${name}" blueprint`);
+            await loadBlueprints();
+        }
+
+        async function applyBlueprint(id) {
+            const res = await fetch(`/api/templates/${id}/load`, { method: "POST" });
+            if (!res.ok) return showToast("Could not load blueprint");
+            const data = await res.json();
+            activeTaskId = null;
+            openNoteIds.clear();
+            heroNotesOpen = false;
+            stopTimer();
+            showToast(`Loaded "${data.name}" routine`);
+            await loadTasks();
+            if (window.innerWidth < 860) switchView("queue");
+        }
+
+        async function deleteBlueprint(id) {
+            await fetch(`/api/templates/${id}`, { method: "DELETE" });
+            showToast("Blueprint deleted");
+            await loadBlueprints();
+        }
+
+        function getVisibleQueue() {
+            return allTasks.filter(t => !t.completed && (!lowEnergy || t.is_essential));
+        }
+
+        function getSharedSyncBadge(task, myOffsetMins) {
+            if (!task.shared_group_id) return "";
+            let badge = `<span class="pill pill-together">♡ Together</span>`;
+            if (coupleState.paired && coupleState.partner && coupleState.partner.shared_offsets) {
+                const pOffset = coupleState.partner.shared_offsets[task.shared_group_id];
+                if (pOffset !== undefined) {
+                    const diff = pOffset - myOffsetMins;
+                    if (diff >= 5) {
+                        badge += `<span class="pill pill-sync-late">${escapeHtml(coupleState.partner.name)} ~${diff}m behind</span>`;
+                    } else if (diff <= -5) {
+                        badge += `<span class="pill pill-sync-late">You're ~${Math.abs(diff)}m behind</span>`;
+                    } else {
+                        badge += `<span class="pill pill-sync-ok">In sync</span>`;
+                    }
+                }
+            }
+            return badge;
+        }
+
+        function renderQueue() {
+            const queue = getVisibleQueue();
+            const active = queue[0];
+            const finishBar = document.getElementById("finishBar");
+            const finishTimeEl = document.getElementById("finishTime");
+            const finishSubEl = document.getElementById("finishSub");
+
+            if (!active) {
+                activeTaskId = null;
+                heroNotesOpen = false;
+                document.getElementById("heroNotesPanel").classList.remove("open");
+                updateHeroNotePreview();
+                stopTimer();
+                document.getElementById("heroCategory").textContent = "ALL CLEAR";
+                document.getElementById("heroTitle").textContent = "You crushed your queue!";
+                document.getElementById("timerDisplay").textContent = "00:00:00";
+                document.getElementById("queueList").innerHTML = "";
+                finishBar.classList.remove("warning");
+                finishTimeEl.style.color = "var(--green)";
+                finishTimeEl.textContent = "Done";
+                finishSubEl.textContent = `Bedtime at ${formatTimeStr(userSettings.bed_time)}`;
+                return;
+            }
+
+            if (activeTaskId !== active.id) {
+                activeTaskId = active.id;
+                remainingSeconds = active.duration_mins * 60;
+                heroNotesOpen = false;
+                document.getElementById("heroNotesPanel").classList.remove("open");
+                stopTimer();
+            }
+
+            const activeCatLabel = getCategoryLabel(active.category);
+            document.getElementById("heroCategory").textContent =
+                activeCatLabel + (active.is_essential ? " • ANCHOR" : "") + (active.shared_group_id ? " • ♡ TOGETHER" : "");
+            document.getElementById("heroTitle").textContent = active.title;
+            document.getElementById("timerDisplay").textContent = formatTimer(remainingSeconds);
+
+            const heroInput = document.getElementById("heroNotesInput");
+            if (document.activeElement !== heroInput) {
+                heroInput.value = active.notes || "";
+            }
+            updateHeroNotePreview();
+
+            let offsetMins = Math.ceil(remainingSeconds / 60);
+            let cursor = new Date(Date.now() + remainingSeconds * 1000);
+            const upcoming = queue.slice(1);
+            const upcomingHtml = upcoming.map((task, idx) => {
+                const startLabel = formatClock(cursor);
+                const sharedBadges = getSharedSyncBadge(task, offsetMins);
+                offsetMins += task.duration_mins;
+                cursor = new Date(cursor.getTime() + task.duration_mins * 60000);
+                const color = COLORS[task.category] || "#f04438";
+                const catLabel = escapeHtml(getCategoryLabel(task.category));
+                const noteText = (task.notes || "").trim();
+                const isNoteOpen = openNoteIds.has(task.id);
+                const isLast = idx === upcoming.length - 1;
+
+                const snippetHtml = (noteText && !isNoteOpen)
+                    ? `<div class="task-note-snippet" onclick="toggleCardNote(${task.id})" title="Click to edit note">📝 ${escapeHtml(noteText)}</div>`
+                    : "";
+
+                const drawerHtml = isNoteOpen
+                    ? `
+                        <div class="task-note-drawer">
+                            <textarea id="noteInput-${task.id}" class="note-textarea" maxlength="2000"
+                                      placeholder="Add notes or sub-steps for this block..."
+                                      onkeydown="if((event.ctrlKey || event.metaKey) && event.key==='Enter') saveCardNote(${task.id})">${escapeHtml(task.notes || "")}</textarea>
+                            <div class="note-actions">
+                                <span class="note-hint">Ctrl+Enter to save</span>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="btn-ghost btn-sm" onclick="toggleCardNote(${task.id})">Cancel</button>
+                                    <button type="button" class="btn-primary btn-sm" style="flex:0;" onclick="saveCardNote(${task.id})">Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                    : "";
+
+                return `
+                    <div class="task-card ${task.shared_group_id ? "shared-card" : ""}"
+                         data-task-id="${task.id}"
+                         draggable="true"
+                         ondragstart="handleDragStart(event, ${task.id})"
+                         ondragover="handleDragOver(event, ${task.id})"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleDropOnCard(event, ${task.id})"
+                         ondragend="handleDragEnd()">
+                        <div class="task-main-row">
+                            <div class="task-left">
+                                <span class="drag-handle"
+                                      title="Drag to reorder"
+                                      ontouchstart="handleTouchStart(event, ${task.id})"
+                                      ontouchmove="handleTouchMove(event)"
+                                      ontouchend="handleTouchEnd()">⋮⋮</span>
+                                <span class="dot" style="background:${color}"></span>
+                                <div style="min-width:0;">
+                                    <div class="task-title">
+                                        <span>${escapeHtml(task.title)}</span>
+                                        ${sharedBadges}
+                                    </div>
+                                    <div class="task-meta">${catLabel} • ${task.duration_mins}m ${task.is_essential ? "• Anchor" : ""}</div>
+                                    ${snippetHtml}
+                                </div>
+                            </div>
+                            <div class="task-right">
+                                <span class="time-tag">${startLabel}</span>
+                                <button type="button" class="mini-btn" onclick="moveTaskByDelta(${task.id}, -1)" title="${idx === 0 ? "Move to Active Focus" : "Move up"}">↑</button>
+                                <button type="button" class="mini-btn" onclick="moveTaskByDelta(${task.id}, 1)" ${isLast ? "disabled" : ""} title="Move down">↓</button>
+                                <button type="button" class="mini-btn ${noteText ? "has-note" : ""}" onclick="toggleCardNote(${task.id})" title="Block notes">📝</button>
+                                <button type="button" class="del-btn" onclick="deleteTask(${task.id})" title="Delete block">✕</button>
+                            </div>
+                        </div>
+                        ${drawerHtml}
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("queueList").innerHTML = upcomingHtml;
+            finishTimeEl.textContent = formatClock(cursor);
+
+            const bedDate = getBedtimeDateFor(userSettings.wake_time, userSettings.bed_time);
+            const bedLabel = formatTimeStr(userSettings.bed_time);
+            if (cursor > bedDate) {
+                const overMins = Math.max(1, Math.round((cursor - bedDate) / 60000));
+                finishBar.classList.add("warning");
+                finishTimeEl.style.color = "var(--amber)";
+                finishSubEl.textContent = `⚠ +${formatHours(overMins)} past bedtime (${bedLabel})`;
+            } else {
+                const spareMins = Math.round((bedDate - cursor) / 60000);
+                finishBar.classList.remove("warning");
+                finishTimeEl.style.color = "var(--accent)";
+                finishSubEl.textContent = `${formatHours(spareMins)} before bedtime (${bedLabel})`;
+            }
+        }
+
+        function toggleTimer() {
+            if (!activeTaskId) return;
+            if (timerInterval) {
+                stopTimer();
+            } else {
+                document.getElementById("startBtn").textContent = "Pause";
+                timerInterval = setInterval(() => {
+                    if (remainingSeconds > 0) {
+                        remainingSeconds--;
+                        document.getElementById("timerDisplay").textContent = formatTimer(remainingSeconds);
+                    } else {
+                        stopTimer();
+                        showToast(`Block complete! Tap Done or +${userSettings.shift_mins || 15}m Shift.`);
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            const btn = document.getElementById("startBtn");
+            if (btn) btn.textContent = "Start";
+        }
+
+        async function toggleLowEnergy() {
+            lowEnergy = !lowEnergy;
+            document.getElementById("energySwitch").classList.toggle("active", lowEnergy);
+            await fetch("/api/state/low-energy", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ low_energy: lowEnergy })
+            });
+            showToast(lowEnergy ? "Low Energy Mode: Anchors only" : "Full Queue restored");
+            renderQueue();
+            if (coupleState.paired) renderCoupleHub();
+        }
+
+        async function shiftQueue() {
+            if (!activeTaskId) return;
+            const res = await fetch(`/api/shift?low_energy=${lowEnergy}`, { method: "POST" });
+            const data = await res.json();
+            remainingSeconds += (data.added_mins || userSettings.shift_mins || 15) * 60;
+            showToast(data.message);
+            await loadTasks();
+        }
+
+        async function completeActive() {
+            if (!activeTaskId) return;
+            await fetch(`/api/tasks/${activeTaskId}/complete`, { method: "POST" });
+            activeTaskId = null;
+            heroNotesOpen = false;
+            showToast("Block completed!");
+            await loadTasks();
+        }
+
+        async function addTask() {
+            const title = document.getElementById("newTitle").value.trim();
+            const duration_mins = parseInt(document.getElementById("newMins").value, 10) || 30;
+            const category = document.getElementById("newCategory").value;
+            const is_essential = document.getElementById("newEssential").checked;
+            const is_shared = coupleState.paired && document.getElementById("newShared").checked;
+            const notes = document.getElementById("newNotes").value.trim();
+            if (!title) return showToast("Enter a block name first");
+
+            const res = await fetch("/api/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, category, duration_mins, is_essential, is_shared, notes })
+            });
+            const data = await res.json();
+            document.getElementById("newTitle").value = "";
+            document.getElementById("newNotes").value = "";
+            document.getElementById("newShared").checked = false;
+            showToast(data.synced_with_partner ? "Added to both queues (♡ Together)" : "Added to queue");
+            await loadTasks();
+        }
+
+        async function deleteTask(id) {
+            openNoteIds.delete(id);
+            await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+            await loadTasks();
+        }
+
+        async function resetDay() {
+            await fetch("/api/reset", { method: "POST" });
+            activeTaskId = null;
+            showToast("All blocks reset");
+            await loadTasks();
+        }
+
+        function switchView(view) {
+            currentView = view;
+            document.getElementById("queueView").classList.toggle("active", view === "queue");
+            document.getElementById("dialView").classList.toggle("active", view === "dial");
+            document.getElementById("coupleView").classList.toggle("active", view === "couple");
+            document.getElementById("navQueue").classList.toggle("active", view === "queue");
+            document.getElementById("navDial").classList.toggle("active", view === "dial");
+            document.getElementById("navCouple").classList.toggle("active", view === "couple");
+
+            if (view === "couple" && coupleState.paired) {
+                loadMessages();
+            }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden && currentUser) {
+                if (!isEditingNotesOrDragging()) loadTasks();
+                loadSettings();
+                loadBlueprints();
+                loadCoupleStatus();
+                loadHabits();
+                if (coupleState.paired) loadMessages();
+            }
+        });
+
+        initSession();
+    </script>
+</body>
+</html>

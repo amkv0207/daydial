@@ -519,8 +519,15 @@ def cute_bg_script():
 # --- App Route & Health Check ---
 
 @app.get("/")
+@app.get("/")
 def home(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html")
+    bg_file = Path("cute_bg.js")
+    bg_script = bg_file.read_text(encoding="utf-8") if bg_file.exists() else ""
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"cute_bg_js": bg_script},
+    )
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
